@@ -1,0 +1,2303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>订单管理系统 · KevinLu</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js">
+    </script>
+    <style>
+        :root {
+            --bg: #f0f4f8;
+            --surface: #ffffff;
+            --surface-alt: #f8fafb;
+            --primary: #4f6ef7;
+            --primary-hover: #3d5ce5;
+            --primary-light: #eef1fe;
+            --danger: #e74c3c;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --text: #1e293b;
+            --text-secondary: #64748b;
+            --text-muted: #94a3b8;
+            --border: #e2e8f0;
+            --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+            --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.07);
+            --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.12);
+            --radius-sm: 6px;
+            --radius: 10px;
+            --radius-lg: 14px;
+            --transition: 0.2s ease;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html {
+            font-size: 15px;
+        }
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        .app-header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 0 24px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: var(--shadow);
+        }
+        .app-header .logo {
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .memory-badge {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            background: var(--surface-alt);
+            padding: 5px 12px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            font-family: monospace;
+        }
+        .app-container {
+            max-width: 90%;
+            margin: 0 auto;
+            padding: 16px 20px 40px;
+        }
+        .tabs-wrapper {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 6px 8px;
+            box-shadow: var(--shadow);
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+            overflow-x: auto;
+        }
+        .tab-btn {
+            padding: 9px 18px;
+            border-radius: var(--radius-sm);
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            transition: all var(--transition);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .tab-btn:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+        .tab-btn.active {
+            background: var(--primary);
+            color: #fff;
+            font-weight: 600;
+        }
+        .tab-btn-add {
+            padding: 9px 14px;
+            border-radius: var(--radius-sm);
+            border: 2px dashed var(--border);
+            background: transparent;
+            cursor: pointer;
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+        .tab-close {
+            margin-left: 6px;
+            cursor: pointer;
+            opacity: 0.7;
+            font-size: 0.75rem;
+        }
+        .panel {
+            display: none;
+            animation: fadeSlideIn 0.3s ease;
+        }
+        .panel.active {
+            display: block;
+        }
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .card {
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            padding: 20px 24px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .card-title {
+            font-weight: 700;
+            font-size: 1.05rem;
+        }
+        .btn {
+            padding: 8px 16px;
+            border-radius: var(--radius-sm);
+            border: 1px solid transparent;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all var(--transition);
+            font-family: inherit;
+            white-space: nowrap;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
+        .btn-success {
+            background: var(--success);
+            color: #fff;
+        }
+        .btn-warning {
+            background: var(--warning);
+            color: #fff;
+        }
+        .btn-danger {
+            background: var(--danger);
+            color: #fff;
+        }
+        .btn-outline {
+            background: #fff;
+            color: var(--text);
+            border-color: var(--border);
+        }
+        .btn-outline:hover {
+            background: var(--surface-alt);
+        }
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 0.78rem;
+        }
+        .btn-xs {
+            padding: 3px 8px;
+            font-size: 0.72rem;
+        }
+        .form-group {
+            margin-bottom: 12px;
+        }
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 12px;
+        }
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 0.85rem;
+            font-family: inherit;
+            background: var(--surface-alt);
+        }
+        .readonly-field {
+            background: #f1f5f9 !important;
+            font-weight: 600;
+        }
+        .table-container {
+            overflow-x: auto;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+            min-width: 1100px;
+        }
+        table thead th {
+            background: #f8fafc;
+            color: var(--text-secondary);
+            font-weight: 700;
+            padding: 11px 10px;
+            text-align: left;
+            border-bottom: 2px solid var(--border);
+            white-space: nowrap;
+        }
+        table tbody td {
+            padding: 9px 10px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        table tbody tr:hover {
+            background: #f8fafd;
+        }
+        .cell-actions {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .thumb-img {
+            width: 40px;
+            height: 40px;
+            object-fit: cover;
+            border-radius: 4px;
+            cursor: pointer;
+            border: 1px solid var(--border);
+        }
+        .thumb-img:hover {
+            transform: scale(1.1);
+            box-shadow: var(--shadow-md);
+        }
+        .summary-toggle {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            color: var(--primary);
+            padding: 8px 0;
+            font-size: 0.9rem;
+            user-select: none;
+        }
+        .summary-toggle .arrow {
+            transition: transform 0.3s;
+            font-size: 0.7rem;
+        }
+        .summary-toggle.open .arrow {
+            transform: rotate(90deg);
+        }
+        .summary-content {
+            display: none;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 10px;
+            padding: 12px 0;
+        }
+        .summary-content.show {
+            display: grid;
+        }
+        .summary-item {
+            background: var(--surface-alt);
+            border-radius: var(--radius-sm);
+            padding: 12px 14px;
+            border: 1px solid var(--border);
+            text-align: center;
+        }
+        .summary-item .s-val {
+            font-size: 1.3rem;
+            font-weight: 700;
+            font-family: monospace;
+        }
+        .filter-area {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            padding: 8px 0;
+        }
+        .filter-area input,
+        .filter-area select {
+            width: auto;
+            min-width: 140px;
+            max-width: 220px;
+        }
+        .advanced-filter-panel {
+            display: none;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            padding: 10px 14px;
+            background: #f8fafc;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            margin-bottom: 8px;
+            animation: fadeSlideIn 0.25s ease;
+        }
+        .advanced-filter-panel.show {
+            display: flex;
+        }
+        .advanced-filter-panel .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            min-width: 130px;
+            max-width: 200px;
+        }
+        .advanced-filter-panel .filter-group label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+        .advanced-filter-panel .filter-group input {
+            width: 100%;
+            padding: 6px 8px;
+            font-size: 0.78rem;
+        }
+        .advanced-filter-panel .filter-range {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+        .advanced-filter-panel .filter-range input {
+            width: 80px;
+            min-width: 60px;
+            padding: 6px 8px;
+            font-size: 0.78rem;
+        }
+        .settings-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            padding: 6px 0;
+            border-top: 1px solid #f1f5f9;
+            margin-top: 4px;
+        }
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal {
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 1050px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            padding: 24px 28px;
+            animation: modalSlideIn 0.3s ease;
+        }
+        @keyframes modalSlideIn {
+            from {
+                transform: translateY(30px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+        }
+        .modal-close {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: none;
+            background: #f1f5f9;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+        .img-preview-large {
+            max-width: 100%;
+            max-height: 70vh;
+            border-radius: 8px;
+            box-shadow: var(--shadow-lg);
+        }
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+        .toast {
+            padding: 12px 20px;
+            border-radius: var(--radius-sm);
+            color: #fff;
+            font-weight: 500;
+            font-size: 0.85rem;
+            box-shadow: var(--shadow-lg);
+            pointer-events: auto;
+        }
+        .toast-success {
+            background: #27ae60;
+        }
+        .toast-error {
+            background: #e74c3c;
+        }
+        .toast-info {
+            background: #4f6ef7;
+        }
+        .footer-copy {
+            text-align: center;
+            padding: 16px;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            border-top: 1px solid var(--border);
+            margin-top: 16px;
+        }
+        .dropdown-wrap {
+            position: relative;
+            display: inline-block;
+        }
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            box-shadow: var(--shadow-lg);
+            z-index: 50;
+            min-width: 120px;
+            padding: 6px 0;
+            margin-top: 4px;
+        }
+        .dropdown-menu.show {
+            display: block;
+        }
+        .dropdown-menu button {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 6px 12px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 0.8rem;
+            color: var(--text);
+        }
+        .dropdown-menu button:hover {
+            background: #f1f5f9;
+        }
+        .col-vis-panel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 8px 0;
+            align-items: center;
+        }
+        .chip {
+            background: var(--primary-light);
+            color: var(--primary);
+            padding: 4px 10px;
+            border-radius: 16px;
+            font-size: 0.75rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .chip-close {
+            cursor: pointer;
+            font-weight: 700;
+        }
+        .note-text {
+            max-width: 120px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            display: inline-block;
+            cursor: default;
+        }
+        .order-total-cost {
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+        .order-total-cost small {
+            font-weight: 400;
+            color: #666;
+            font-size: 0.75rem;
+        }
+        .category-group {
+            margin-bottom: 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+        }
+        .category-header {
+            background: #f8fafc;
+            padding: 10px 16px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            user-select: none;
+        }
+        .category-header:hover {
+            background: #f1f5f9;
+        }
+        .category-body {
+            display: none;
+            padding: 10px 16px;
+        }
+        .category-body.show {
+            display: block;
+        }
+        .product-sub-card {
+            background: #fff;
+            border: 1px solid #e8ecf1;
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+        }
+        .product-sub-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--text);
+            padding: 4px 0;
+            user-select: none;
+            gap: 10px;
+        }
+        .product-sub-header:hover {
+            color: var(--primary);
+        }
+        .product-sub-body {
+            display: none;
+            margin-top: 8px;
+        }
+        .product-sub-body.show {
+            display: block;
+        }
+        .sku-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.78rem;
+            min-width: 700px;
+        }
+        .sku-table thead th {
+            background: #fafbfc;
+            padding: 7px 8px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+            font-size: 0.72rem;
+        }
+        .sku-table tbody td {
+            padding: 6px 8px;
+            border-bottom: 1px solid #f5f6f8;
+        }
+        .sku-form-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+            padding: 8px 10px;
+            background: #fafbfc;
+            border-radius: 6px;
+            margin-bottom: 6px;
+            border: 1px solid #eee;
+        }
+        .sku-form-row input {
+            padding: 6px 8px;
+            font-size: 0.8rem;
+            min-width: 80px;
+            flex: 1;
+        }
+        .sku-form-row .sku-cost-group {
+            display: flex;
+            gap: 4px;
+            flex: 2;
+        }
+        .sku-form-row .sku-cost-group input {
+            min-width: 60px;
+            flex: 1;
+        }
+        .reimb-total-highlight {
+            color: var(--primary);
+            font-weight: 700;
+            font-size: 1.15rem;
+        }
+        .reimb-store-group {
+            padding: 8px 0;
+            border-bottom: 1px dashed var(--border);
+        }
+        .reimb-footer {
+            font-size: 1.1rem;
+            font-weight: 700;
+            text-align: right;
+            margin-top: 16px;
+            color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+    <header class="app-header">
+        <div class="logo">📋 订单管理系统</div>
+        <div class="header-actions"><span class="memory-badge" id="globalMemoryBadge">📦 计算中...</span></div>
+    </header>
+    <div class="app-container" id="appContainer">
+        <div class="tabs-wrapper" id="tabsWrapper"></div>
+        <div id="panelsContainer"></div>
+    </div>
+    <div class="toast-container" id="toastContainer"></div>
+    <div id="modalContainer"></div>
+
+    <script>
+        (function() {
+            const STORAGE_PREFIX = 'oms_kevin_2026_v3_';
+            const KEY_PRODUCTS = STORAGE_PREFIX + 'products';
+            const KEY_ORDER_MODULES = STORAGE_PREFIX + 'order_modules';
+            const KEY_SETTINGS = STORAGE_PREFIX + 'settings';
+            const KEY_ORDERS_PREFIX = STORAGE_PREFIX + 'orders_';
+            const KEY_REIMBURSEMENTS = STORAGE_PREFIX + 'reimbursements';
+            const KEY_CATEGORIES = STORAGE_PREFIX + 'categories';
+            const KEY_MIGRATED = STORAGE_PREFIX + 'migrated_v3';
+            const KEY_BLUE_MODULES = STORAGE_PREFIX + 'blueflag_modules';
+            const KEY_BLUE_ORDERS_PREFIX = STORAGE_PREFIX + 'blueflag_orders_';
+
+            let openReimbTabs = new Set();
+
+            function generateId() { return 'id_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9); }
+
+            function formatMoney(val) { return '¥' + (Number(val) || 0).toFixed(2); }
+
+            function formatPercent(val) { return (Number(val) || 0).toFixed(2) + '%'; }
+
+            function formatDateOnly(dateStr) { if (!dateStr) return '-';
+                const d = new Date(dateStr); return isNaN(d.getTime()) ? dateStr : d.toLocaleDateString('zh-CN'); }
+
+            function formatDateShort(dateStr) { if (!dateStr) return '-';
+                const d = new Date(dateStr); return isNaN(d.getTime()) ? dateStr : d.getFullYear() + '-' + (d.getMonth() + 1) +
+                    '-' + d.getDate(); }
+
+            function nowDateTime() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,
+                    '0') + '-' + String(d.getDate()).padStart(2, '0') + 'T' + String(d.getHours()).padStart(2, '0') + ':' +
+                String(d.getMinutes()).padStart(2, '0'); }
+
+            function getNowExcelSuffix() { const d = new Date(); return d.getFullYear() + String(d.getMonth() + 1).padStart(2,
+                    '0') + String(d.getDate()).padStart(2, '0') + '-' + String(d.getHours()).padStart(2, '0') + String(d
+                    .getMinutes()).padStart(2, '0') + String(d.getSeconds()).padStart(2, '0'); }
+
+            function showToast(msg, type = 'info') { const container = document.getElementById('toastContainer');
+                const toast = document.createElement('div');
+                toast.className = 'toast toast-' + type;
+                toast.textContent = msg;
+                container.appendChild(toast);
+                setTimeout(() => { toast.style.opacity = '0';
+                    toast.style.transition = 'opacity 0.3s';
+                    setTimeout(() => toast.remove(), 300); }, 2500); }
+
+            function loadData(key, fallback = null) { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(
+                        raw) : fallback; } catch (e) { return fallback; } }
+
+            function saveData(key, data) { try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) { showToast(
+                        '存储空间不足', 'error'); } }
+
+            function migrateOldData() { if (localStorage.getItem(KEY_MIGRATED)) return;
+                let products = getProducts();
+                let modified = false;
+                products.forEach(p => { if (!p.hasOwnProperty('productName')) { p.productName = '';
+                        modified = true; } }); if (modified) saveProducts(products);
+                localStorage.setItem(KEY_MIGRATED, '1'); }
+
+            function getProducts() { return loadData(KEY_PRODUCTS, []); }
+
+            function saveProducts(p) { saveData(KEY_PRODUCTS, p); }
+
+            function getOrderModules() { return loadData(KEY_ORDER_MODULES, [1]); }
+
+            function saveOrderModules(m) { saveData(KEY_ORDER_MODULES, m); }
+
+            function getOrders(moduleId) { return loadData(KEY_ORDERS_PREFIX + moduleId, []); }
+
+            function saveOrders(moduleId, o) { saveData(KEY_ORDERS_PREFIX + moduleId, o); }
+
+            function getBlueModules() { return loadData(KEY_BLUE_MODULES, []); }
+
+            function saveBlueModules(m) { saveData(KEY_BLUE_MODULES, m); }
+
+            function getBlueOrders(moduleId) { return loadData(KEY_BLUE_ORDERS_PREFIX + moduleId, []); }
+
+            function saveBlueOrders(moduleId, o) { saveData(KEY_BLUE_ORDERS_PREFIX + moduleId, o); }
+
+            function getSettings() { return loadData(KEY_SETTINGS, { colVisibility: { storeName: true, orderDate: true,
+                        orderNumber: true, items: true, images: true, sellingPrice: true, orderTotalCost: true,
+                        profitRate: true, recipientInfo: true, trackingNumber: true, notes: true } }); }
+
+            function saveSettings(s) { saveData(KEY_SETTINGS, s); }
+
+            function getReimbursements() { return loadData(KEY_REIMBURSEMENTS, []); }
+
+            function saveReimbursements(r) { saveData(KEY_REIMBURSEMENTS, r); }
+
+            function getCategories() { return loadData(KEY_CATEGORIES, []); }
+
+            function saveCategories(c) { saveData(KEY_CATEGORIES, c); }
+
+            function getTotalMemoryUsage() { let total = 0; for (let i = 0; i < localStorage.length; i++) { const key =
+                        localStorage.key(i); if (key && key.startsWith(STORAGE_PREFIX)) total += (localStorage.getItem(
+                            key) || '').length; } const bytes = total * 2; if (bytes < 1024) return bytes + ' B'; if (
+                    bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB'; return (bytes / 1048576).toFixed(2) +
+                    ' MB'; }
+
+            function updateMemoryBadge() { const badge = document.getElementById('globalMemoryBadge'); if (badge) badge
+                    .textContent = '📦 ' + getTotalMemoryUsage(); }
+
+            function escHtml(str) { return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g,
+                '&gt;').replace(/"/g, '&quot;'); }
+
+            function showImagePreview(url) { document.getElementById('modalContainer').innerHTML =
+                `<div class="modal-overlay" id="imgPreviewOverlay" onclick="document.getElementById('imgPreviewOverlay').remove()"><div class="modal" style="max-width:600px;text-align:center;background:transparent;box-shadow:none;" onclick="event.stopPropagation()"><img src="${escHtml(url)}" class="img-preview-large" onerror="this.parentElement.innerHTML='<p>图片加载失败</p>'"><button class="modal-close" style="position:absolute;top:10px;right:10px;background:white;" onclick="document.getElementById('imgPreviewOverlay').remove()">✕</button></div></div>`; }
+
+            function renderThumbImg(url) { if (!url) return '<span style="color:#ccc;">无图</span>'; return `<img src="${escHtml(url)}" class="thumb-img" onclick="event.stopPropagation();window._showImagePreview('${escHtml(url)}')" onerror="this.style.display='none';this.parentElement.innerHTML='<span style=color:#ccc>无效</span>'">`; }
+
+            let currentTab = 'products';
+            let currentOrderModuleId = 1;
+            const filteredOrdersCache = {};
+            const blueFilteredCache = {};
+
+            function cleanAndSortOrders(moduleId) {
+                let orders = getOrders(moduleId);
+                const cleaned = orders.filter(o => {
+                    const hasItems = o.items && Array.isArray(o.items) && o.items.length > 0;
+                    const hasSellingPrice = parseFloat(o.sellingPrice) > 0;
+                    const hasStore = (o.storeName || '').trim() !== '';
+                    const hasOrderNum = (o.orderNumber || '').trim() !== '';
+                    return hasItems || hasSellingPrice || hasStore || hasOrderNum;
+                });
+                cleaned.forEach(o => { (o.items || []).forEach(item => { if (item.quantity === undefined) item
+                        .quantity = 1; }); });
+                cleaned.sort((a, b) => { const dateA = a.orderDate ? new Date(a.orderDate) : new Date(0);
+                    const dateB = b.orderDate ? new Date(b.orderDate) : new Date(0); return dateB - dateA; });
+                if (cleaned.length !== orders.length || JSON.stringify(cleaned) !== JSON.stringify(orders)) saveOrders(
+                    moduleId, cleaned);
+                return cleaned;
+            }
+
+            function rebuildTabs() {
+                const tabsWrapper = document.getElementById('tabsWrapper');
+                const panelsContainer = document.getElementById('panelsContainer');
+                const modules = getOrderModules();
+                const blueModules = getBlueModules();
+                const allReimbursements = getReimbursements();
+                const visibleReimbursements = allReimbursements.filter(r => openReimbTabs.has(r.id));
+                tabsWrapper.innerHTML = '';
+                document.querySelectorAll('.panel').forEach(p => { if (p.id.startsWith('panel-') && !p.id.startsWith(
+                        'panel-products') && !p.id.startsWith('panel-backup')) p.remove(); });
+
+                const btnProd = document.createElement('button');
+                btnProd.className = 'tab-btn' + (currentTab === 'products' ? ' active' : '');
+                btnProd.dataset.tab = 'products';
+                btnProd.textContent = '📦 商品管理';
+                btnProd.onclick = () => switchTab('products');
+                tabsWrapper.appendChild(btnProd);
+                if (!document.getElementById('panel-products')) { const p = document.createElement('div');
+                    p.className = 'panel';
+                    p.id = 'panel-products';
+                    panelsContainer.appendChild(p); }
+
+                modules.forEach(mId => {
+                    const tabId = 'orders_' + mId;
+                    const btn = document.createElement('button');
+                    btn.className = 'tab-btn' + (currentTab === tabId ? ' active' : '');
+                    btn.dataset.tab = tabId;
+                    btn.innerHTML = `📋 订单管理${mId}${mId > 1 ? ' <span class="tab-close" data-module="' + mId + '">✕</span>' : ''}`;
+                    btn.onclick = function(e) { if (e.target.classList.contains('tab-close')) { e.stopPropagation();
+                            removeOrderModule(mId); return; } switchTab(tabId, mId); };
+                    tabsWrapper.appendChild(btn);
+                    if (!document.getElementById('panel-' + tabId)) { const p = document.createElement('div');
+                        p.className = 'panel';
+                        p.id = 'panel-' + tabId;
+                        panelsContainer.appendChild(p); }
+                });
+
+                blueModules.forEach(mId => {
+                    const tabId = 'blueflag_' + mId;
+                    const btn = document.createElement('button');
+                    btn.className = 'tab-btn' + (currentTab === tabId ? ' active' : '');
+                    btn.dataset.tab = tabId;
+                    btn.innerHTML = `📘 蓝旗单${mId} <span class="tab-close" data-blue="${mId}">✕</span>`;
+                    btn.onclick = function(e) { if (e.target.classList.contains('tab-close')) { e.stopPropagation();
+                            removeBlueModule(mId); return; } switchTab(tabId, mId); };
+                    tabsWrapper.appendChild(btn);
+                    if (!document.getElementById('panel-' + tabId)) { const p = document.createElement('div');
+                        p.className = 'panel';
+                        p.id = 'panel-' + tabId;
+                        panelsContainer.appendChild(p); }
+                });
+
+                visibleReimbursements.forEach(r => {
+                    const tabId = 'reimb_' + r.id;
+                    const btn = document.createElement('button');
+                    btn.className = 'tab-btn' + (currentTab === tabId ? ' active' : '');
+                    btn.dataset.tab = tabId;
+                    btn.innerHTML = `🧾 ${escHtml(r.title)} <span class="tab-close" data-reimb="${r.id}">✕</span>`;
+                    btn.onclick = function(e) { if (e.target.classList.contains('tab-close')) { e.stopPropagation();
+                            closeReimbursementTab(r.id); return; } switchTab(tabId); };
+                    tabsWrapper.appendChild(btn);
+                    if (!document.getElementById('panel-' + tabId)) { const p = document.createElement('div');
+                        p.className = 'panel';
+                        p.id = 'panel-' + tabId;
+                        panelsContainer.appendChild(p); }
+                });
+
+                const btnBackup = document.createElement('button');
+                btnBackup.className = 'tab-btn' + (currentTab === 'backup' ? ' active' : '');
+                btnBackup.dataset.tab = 'backup';
+                btnBackup.textContent = '💾 数据备份';
+                btnBackup.onclick = () => switchTab('backup');
+                tabsWrapper.appendChild(btnBackup);
+                if (!document.getElementById('panel-backup')) { const p = document.createElement('div');
+                    p.className = 'panel';
+                    p.id = 'panel-backup';
+                    panelsContainer.appendChild(p); }
+                const btnAddOrder = document.createElement('button');
+                btnAddOrder.className = 'tab-btn-add';
+                btnAddOrder.textContent = '＋订单';
+                btnAddOrder.onclick = addOrderModule;
+                tabsWrapper.appendChild(btnAddOrder);
+                const btnAddBlue = document.createElement('button');
+                btnAddBlue.className = 'tab-btn-add';
+                btnAddBlue.textContent = '＋蓝旗';
+                btnAddBlue.onclick = addBlueModule;
+                tabsWrapper.appendChild(btnAddBlue);
+                updateTabsActiveState();
+            }
+
+            function switchTab(tabId, moduleId = null) {
+                currentTab = tabId; if (moduleId) currentOrderModuleId = moduleId;
+                updateTabsActiveState();
+                if (tabId === 'products') renderProductsPanel();
+                else if (tabId.startsWith('orders_')) renderOrderPanel(parseInt(tabId.replace('orders_', '')));
+                else if (tabId.startsWith('blueflag_')) renderBlueFlagPanel(parseInt(tabId.replace('blueflag_', '')));
+                else if (tabId.startsWith('reimb_')) { const reimbId = tabId.replace('reimb_', '');
+                    const r = getReimbursements().find(x => x.id === reimbId); if (r) renderReimbursementPanel(r); } else if (
+                    tabId === 'backup') renderBackupPanel();
+                updateMemoryBadge();
+            }
+
+            function updateTabsActiveState() { document.querySelectorAll('.tab-btn[data-tab]').forEach(b => b.classList
+                    .toggle('active', b.dataset.tab === currentTab));
+                document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' +
+                    currentTab)); }
+
+            function addOrderModule() { let modules = getOrderModules();
+                let newId = 1; while (modules.includes(newId)) newId++;
+                modules.push(newId);
+                saveOrderModules(modules);
+                saveOrders(newId, []);
+                currentTab = 'orders_' + newId;
+                currentOrderModuleId = newId;
+                rebuildTabs();
+                renderAll();
+                updateMemoryBadge();
+                showToast('已新增订单管理' + newId, 'success'); }
+
+            function removeOrderModule(moduleId) { if (moduleId === 1) return showToast('订单管理1不可删除', 'error'); if (!confirm(
+                    '确定删除订单管理' + moduleId + '？所有数据将被永久删除！')) return;
+                let modules = getOrderModules().filter(m => m !== moduleId);
+                saveOrderModules(modules);
+                localStorage.removeItem(KEY_ORDERS_PREFIX + moduleId);
+                currentTab = 'orders_' + modules[0];
+                currentOrderModuleId = modules[0];
+                rebuildTabs();
+                renderAll();
+                updateMemoryBadge();
+                showToast('已删除', 'success'); }
+
+            function addBlueModule() { let modules = getBlueModules();
+                let newId = 1; while (modules.includes(newId)) newId++;
+                modules.push(newId);
+                saveBlueModules(modules);
+                saveBlueOrders(newId, []);
+                currentTab = 'blueflag_' + newId;
+                rebuildTabs();
+                renderAll();
+                updateMemoryBadge();
+                showToast('已新增蓝旗单' + newId, 'success'); }
+
+            function removeBlueModule(moduleId) { if (!confirm('确定删除蓝旗单' + moduleId + '？所有数据将被永久删除！')) return;
+                let modules = getBlueModules().filter(m => m !== moduleId);
+                saveBlueModules(modules);
+                localStorage.removeItem(KEY_BLUE_ORDERS_PREFIX + moduleId); if (currentTab === 'blueflag_' + moduleId)
+                    currentTab = 'products';
+                rebuildTabs();
+                renderAll();
+                updateMemoryBadge();
+                showToast('已删除', 'success'); }
+
+            function closeReimbursementTab(reimbId) { openReimbTabs.delete(reimbId); if (currentTab === 'reimb_' + reimbId)
+                    currentTab = 'products';
+                rebuildTabs();
+                renderAll();
+                updateMemoryBadge(); }
+
+            // ==================== 商品管理 ====================
+            function renderProductsPanel() {
+                const panel = document.getElementById('panel-products');
+                const products = getProducts();
+                const categories = getCategories();
+                let html =
+                    `<div class="card"><div class="card-header"><span class="card-title">📦 商品数据库</span><div style="display:flex;gap:6px;"><input id="newCategoryInput" placeholder="新分类名称" style="width:140px;"><button class="btn btn-outline btn-xs" onclick="window._addCategory()">＋新增</button></div><div style="display:flex;gap:2px;"><button class="btn btn-outline btn-xs" onclick="window._importProducts()">📤 导入</button><button class="btn btn-outline btn-xs" onclick="window._exportProducts()">📥 导出</button><button class="btn btn-primary btn-xs" onclick="window._openProductForm()">＋ 添加商品</button></div></div></div>`;
+                categories.forEach(cat => {
+                    const catProducts = products.filter(p => p.category === cat);
+                    html +=
+                        `<div class="category-group"><div class="category-header" onclick="this.nextElementSibling.classList.toggle('show');this.querySelector('.arrow').classList.toggle('open')"><span><span class="arrow" style="margin-right:8px;">▶</span>${escHtml(cat)} (${catProducts.length}个商品)</span><button class="btn btn-danger btn-xs" onclick="event.stopPropagation();window._deleteCategory('${escHtml(cat)}')">删除分类</button></div><div class="category-body">`;
+                    if (catProducts.length === 0) html += '<p style="padding:10px;">暂无商品</p>';
+                    else catProducts.forEach(p => {
+                        const skuCount = (p.skus || []).length;
+                        const displayName = p.productName || p.productId || '-';
+                        const productImageHtml = p.productImage ? renderThumbImg(p.productImage) :
+                            '<span style="color:#ccc;font-size:0.75rem;">无主图</span>';
+                        html +=
+                            `<div class="product-sub-card"><div class="product-sub-header" onclick="this.nextElementSibling.classList.toggle('show');this.querySelector('.arrow2').classList.toggle('open')"><span style="display:flex;align-items:center;gap:8px;"><span class="arrow2" style="margin-right:6px;font-size:0.7rem;">▶</span>${productImageHtml}<span>📦 <strong>${escHtml(displayName)}</strong> (ID:${escHtml(p.productId||'-')}) ${p.productLink?`<a href="${escHtml(p.productLink)}" target="_blank" onclick="event.stopPropagation()">🔗</a>`:''} - ${skuCount}个SKU</span></span><div class="cell-actions"><button class="btn btn-outline btn-xs" onclick="event.stopPropagation();window._copyProduct('${p.id}')">📋复制</button><button class="btn btn-outline btn-xs" onclick="event.stopPropagation();window._openProductForm('${p.id}')">✏️</button><button class="btn btn-danger btn-xs" onclick="event.stopPropagation();window._deleteProduct('${p.id}')">🗑</button></div></div><div class="product-sub-body"><table class="sku-table"><thead><tr><th>SKU名称</th><th>图片</th><th>成本</th><th>运费</th><th>其他费用</th><th>总成本</th></tr></thead><tbody>`;
+                        (p.skus || []).forEach(sku => { html +=
+                                `<tr><td><strong>${escHtml(sku.skuName)}</strong></td><td>${renderThumbImg(sku.imageUrl)}</td><td>${formatMoney(sku.cost)}</td><td>${formatMoney(sku.shipping)}</td><td>${formatMoney(sku.otherCost)}</td><td><strong>${formatMoney(sku.totalCost)}</strong></td></tr>`; });
+                        html += `</tbody></table></div></div>`;
+                    });
+                    html += `</div></div>`;
+                });
+                panel.innerHTML = html;
+            }
+
+            function addCategory() { const input = document.getElementById('newCategoryInput'); if (!input || !input.value
+                    .trim()) return showToast('请输入分类名称', 'error');
+                const catName = input.value.trim();
+                const categories = getCategories(); if (categories.includes(catName)) return showToast('分类已存在',
+                'error');
+                categories.push(catName);
+                saveCategories(categories);
+                input.value = '';
+                renderProductsPanel();
+                showToast('分类已添加', 'success'); }
+
+            function deleteCategory(catName) { const pw = prompt('请输入密码以删除分类 "' + catName + '"：'); if (pw !== '123456') { if (
+                    pw !== null) showToast('密码错误', 'error'); return; } if (!confirm('确定删除分类 "' + catName +
+                    '？该分类下的商品不会被删除，但会变为未分类。')) return;
+                let categories = getCategories().filter(c => c !== catName);
+                saveCategories(categories);
+                renderProductsPanel();
+                showToast('分类已删除', 'success'); }
+
+            function openProductForm(existingId = null) {
+                const existing = existingId ? getProducts().find(p => p.id === existingId) : null;
+                const categories = getCategories();
+                const p = existing || { id: '', productId: '', productName: '', productLink: '', productImage: '',
+                    category: categories.length > 0 ? categories[0] : '', skus: [{ skuId: generateId(), skuName: '',
+                        imageUrl: '', cost: 0, shipping: 0, otherCost: 0, totalCost: 0 }] };
+                const skusJson = JSON.stringify((p.skus || []).map(s => ({ ...s, totalCost: (parseFloat(s.cost) || 0) + (
+                        parseFloat(s.shipping) || 0) + (parseFloat(s.otherCost) || 0) })));
+                let html =
+                    `<div class="modal-overlay" id="productModal"><div class="modal" style="max-width:1050px"><div class="modal-header"><span>${existing ? '编辑' : '添加'}商品</span><button class="modal-close" onclick="window._closeModal('productModal')">✕</button></div><form onsubmit="window._submitProduct(event,'${existing ? p.id : ''}')"><div class="form-row"><div class="form-group"><label>商品名称 *</label><input id="prodName" value="${escHtml(p.productName)}" required></div><div class="form-group"><label>商品ID</label><input id="prodId" value="${escHtml(p.productId)}"></div><div class="form-group"><label>商品链接</label><input id="prodLink" value="${escHtml(p.productLink)}"></div><div class="form-group"><label>商品主图URL</label><input id="prodImage" value="${escHtml(p.productImage||'')}"></div><div class="form-group"><label>一级类目 *</label><select id="prodCat" required>${categories.map(c => `<option value="${escHtml(c)}" ${p.category===c?'selected':''}>${escHtml(c)}</option>`).join('')}</select></div></div><div style="margin-top:12px;"><strong>📋 SKU 列表</strong><div id="skuFormContainer"></div><button type="button" class="btn btn-outline btn-sm" onclick="window._addSkuRow()">➕ 添加SKU</button></div><div style="text-align:right;margin-top:16px;"><button type="button" class="btn btn-outline" onclick="window._closeModal('productModal')">取消</button><button class="btn btn-primary">保存</button></div></form></div></div>`;
+                document.getElementById('modalContainer').innerHTML = html;
+                window['_skuData'] = JSON.parse(skusJson);
+                window['_skuCounter'] = window['_skuData'].length;
+                renderSkuFormRows();
+            }
+
+            function renderSkuFormRows() { const container = document.getElementById('skuFormContainer'); if (!container)
+                    return;
+                const skus = window['_skuData'] || [];
+                let html = '';
+                skus.forEach((sku, idx) => { html +=
+                        `<div class="sku-form-row"><input value="${escHtml(sku.skuName)}" placeholder="SKU名称" onchange="window._updateSkuField(${idx},'skuName',this.value)"><input value="${escHtml(sku.imageUrl)}" placeholder="图片URL" onchange="window._updateSkuField(${idx},'imageUrl',this.value)"><div class="sku-cost-group"><input type="number" value="${sku.cost}" step="0.01" onchange="window._updateSkuField(${idx},'cost',parseFloat(this.value)||0);window._recalcSkuTotal(${idx})"><input type="number" value="${sku.shipping}" step="0.01" onchange="window._updateSkuField(${idx},'shipping',parseFloat(this.value)||0);window._recalcSkuTotal(${idx})"><input type="number" value="${sku.otherCost}" step="0.01" onchange="window._updateSkuField(${idx},'otherCost',parseFloat(this.value)||0);window._recalcSkuTotal(${idx})"></div><input class="readonly-field" value="${formatMoney(sku.totalCost)}" readonly id="skuTotal_${idx}"><button class="btn btn-danger btn-xs" onclick="window._removeSkuRow(${idx})" ${skus.length<=1?'disabled':''}>✕</button></div>`; });
+                container.innerHTML = html || '<p>暂无SKU</p>'; }
+
+            function addSkuRow() { const skus = window['_skuData'] || [];
+                const base = skus.length > 0 ? { ...skus[0], skuId: generateId(), skuName: '' } : { skuId: generateId(),
+                    skuName: '', imageUrl: '', cost: 0, shipping: 0, otherCost: 0, totalCost: 0 };
+                skus.push(base);
+                window['_skuData'] = skus;
+                renderSkuFormRows(); }
+
+            function removeSkuRow(idx) { const skus = window['_skuData'] || []; if (skus.length <= 1) return showToast(
+                    '至少保留一个SKU', 'error');
+                skus.splice(idx, 1);
+                renderSkuFormRows(); }
+
+            function updateSkuField(idx, field, value) { const skus = window['_skuData'] || []; if (skus[idx]) skus[idx][
+                    field
+                ] = value; }
+
+            function recalcSkuTotal(idx) { const skus = window['_skuData'] || []; if (skus[idx]) { skus[idx].totalCost = (
+                    parseFloat(skus[idx].cost) || 0) + (parseFloat(skus[idx].shipping) || 0) + (parseFloat(skus[idx]
+                        .otherCost) || 0);
+                const el = document.getElementById('skuTotal_' + idx); if (el) el.value = formatMoney(skus[idx]
+                    .totalCost); } }
+
+            function submitProduct(e, existingId) {
+                e.preventDefault();
+                const category = document.getElementById('prodCat')?.value; if (!category) return showToast('请选择分类',
+                'error');
+                const productName = document.getElementById('prodName')?.value.trim(); if (!productName) return showToast(
+                    '请输入商品名称', 'error');
+                const skus = window['_skuData'] || []; if (skus.length === 0) return showToast('至少需要一个SKU', 'error');
+                const product = { id: existingId || generateId(), productId: document.getElementById('prodId').value.trim(),
+                    productName, productLink: document.getElementById('prodLink').value.trim(), productImage: document
+                        .getElementById('prodImage').value.trim(), category, skus: skus.map(s => ({ skuId: s.skuId ||
+                            generateId(), skuName: s.skuName.trim(), imageUrl: s.imageUrl || '', cost: parseFloat(s
+                                .cost) || 0, shipping: parseFloat(s.shipping) || 0, otherCost: parseFloat(s.otherCost) ||
+                            0, totalCost: (parseFloat(s.cost) || 0) + (parseFloat(s.shipping) || 0) + (parseFloat(s
+                                .otherCost) || 0) })) };
+                let products = getProducts(); if (existingId) { const idx = products.findIndex(p => p.id === existingId); if (
+                        idx >= 0) products[idx] = product; } else products.push(product);
+                saveProducts(products);
+                closeModal('productModal');
+                delete window['_skuData'];
+                renderProductsPanel();
+                updateMemoryBadge();
+                showToast(existingId ? '已更新' : '已添加', 'success');
+            }
+
+            function copyProduct(productId) { const products = getProducts();
+                const source = products.find(p => p.id === productId); if (!source) return;
+                const newProduct = JSON.parse(JSON.stringify(source));
+                newProduct.id = generateId(); if (newProduct.skus) newProduct.skus.forEach(s => s.skuId = generateId());
+                products.push(newProduct);
+                saveProducts(products);
+                renderProductsPanel();
+                showToast('已复制', 'success');
+                setTimeout(() => openProductForm(newProduct.id), 200); }
+
+            function deleteProduct(id) { if (!confirm('确定删除该商品？')) return;
+                saveProducts(getProducts().filter(p => p.id !== id));
+                renderProductsPanel();
+                updateMemoryBadge();
+                showToast('已删除', 'success'); }
+
+            function exportProducts() { const products = getProducts(); if (products.length === 0) return;
+                const rows = [];
+                products.forEach(p => { (p.skus || []).forEach(sku => { rows.push({ '商品名称': p.productName,
+                            '商品ID': p.productId, '商品链接': p.productLink, '商品主图': p.productImage || '', '类目': p
+                            .category, 'SKU名称': sku.skuName, '图片URL': sku.imageUrl, '成本': sku.cost,
+                            '运费': sku.shipping, '其他费用': sku.otherCost, '总成本': sku.totalCost }); }); });
+                const ws = XLSX.utils.json_to_sheet(rows);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, '商品数据');
+                XLSX.writeFile(wb, '商品数据-' + getNowExcelSuffix() + '.xlsx');
+                showToast('导出成功', 'success'); }
+
+            function importProducts() { const inp = document.createElement('input');
+                inp.type = 'file';
+                inp.accept = '.xlsx';
+                inp.onchange = e => { const file = e.target.files[0]; if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = ev => { try { const wb = XLSX.read(ev.target.result, { type: 'array' });
+                            const data = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+                            const products = getProducts();
+                            const productMap = {};
+                            products.forEach(p => productMap[p.productId + '||' + p.category] = p);
+                            data.forEach(row => { const key = ((row['商品ID'] || '') + '||' + (row['类目'] || ''));
+                                const sku = { skuId: generateId(), skuName: row['SKU名称'] || '默认',
+                                    imageUrl: row['图片URL'] || '', cost: parseFloat(row['成本']) || 0,
+                                    shipping: parseFloat(row['运费']) || 0, otherCost: parseFloat(row[
+                                        '其他费用']) || 0, totalCost: (parseFloat(row['成本']) || 0) + (
+                                        parseFloat(row['运费']) || 0) + (parseFloat(row['其他费用']) || 0) }; if (
+                                    productMap[key]) { productMap[key].skus.push(sku); } else {
+                                    productMap[key] = { id: generateId(), productId: row['商品ID'] || '',
+                                        productName: row['商品名称'] || '', productLink: row['商品链接'] || '',
+                                        productImage: row['商品主图'] || '', category: row['类目'] || '',
+                                        skus: [sku] };
+                                    products.push(productMap[key]); } });
+                            saveProducts(products);
+                            renderProductsPanel();
+                            updateMemoryBadge();
+                            showToast('导入成功', 'success'); } catch (e) { showToast('导入失败', 'error'); } };
+                    reader.readAsArrayBuffer(file); };
+                inp.click(); }
+
+            function closeModal(id) { const el = document.getElementById(id); if (el) el.remove();
+                document.getElementById('modalContainer').innerHTML = ''; }
+
+            // ==================== 订单管理（已移除一键报销和报销记录按钮）====================
+            function renderOrderPanel(moduleId) {
+                const panel = document.getElementById('panel-orders_' + moduleId); if (!panel) return;
+                const orders = cleanAndSortOrders(moduleId);
+                const settings = getSettings();
+                const colVis = settings.colVisibility;
+                const totalSelling = orders.reduce((s, o) => s + (parseFloat(o.sellingPrice) || 0), 0);
+                const totalShip = orders.reduce((s, o) => s + (parseFloat(o.cartShipping) || 0), 0);
+                const totalOther = orders.reduce((s, o) => s + (parseFloat(o.cartOtherCost) || 0), 0);
+                const totalProfit = orders.reduce((s, o) => s + (parseFloat(o.profit) || 0), 0);
+                const totalRate = totalSelling > 0 ? (totalProfit / totalSelling * 100) : 0;
+                const allStoreNames = [...new Set(orders.map(o => o.storeName).filter(Boolean))];
+                const allOrderNums = [...new Set(orders.map(o => o.orderNumber).filter(Boolean))];
+                const allCategories = [...new Set(getProducts().map(p => p.category).filter(Boolean))];
+                const allSkuNames = [...new Set(getProducts().flatMap(p => (p.skus || []).map(s => s.skuName)).filter(
+                    Boolean))];
+                const allProductIds = [...new Set(getProducts().map(p => p.productId).filter(Boolean))];
+                const allTrackingNums = [...new Set(orders.map(o => o.trackingNumber).filter(Boolean))];
+                const allNotes = [...new Set(orders.flatMap(o => o.notes || []).filter(Boolean))];
+                let html =
+                    `<div class="card"><div class="card-header"><span class="card-title">📋 订单管理${moduleId}</span><div style="display:flex;gap:8px;"><button class="btn btn-outline btn-sm" onclick="window._importOrders(${moduleId})">📤 导入</button><button class="btn btn-outline btn-sm" onclick="window._exportOrders(${moduleId})">📥 导出</button><button class="btn btn-primary btn-sm" onclick="window._openOrderForm(${moduleId})">🛒 录入订单</button></div></div>
+      <div class="filter-area"><input id="globalSearch_${moduleId}" placeholder="🔍 全局搜索..." oninput="window._applyFilters(${moduleId})"><button class="btn btn-outline btn-sm" onclick="window._toggleAdvFilter(${moduleId})">🔧 高级筛选</button><button class="btn btn-outline btn-sm" onclick="window._clearFilters(${moduleId})">🔄清除</button></div>
+      <div class="advanced-filter-panel" id="advFilterPanel_${moduleId}">
+        <div class="filter-group"><label>店铺名称</label><input list="advStoreList_${moduleId}" id="advStore_${moduleId}" placeholder="模糊匹配" oninput="window._applyFilters(${moduleId})"><datalist id="advStoreList_${moduleId}">${allStoreNames.map(s=>`<option value="${escHtml(s)}">`).join('')}</datalist></div>
+        <div class="filter-group"><label>订单号</label><input list="advOrderNumList_${moduleId}" id="advOrderNum_${moduleId}" placeholder="模糊匹配" oninput="window._applyFilters(${moduleId})"><datalist id="advOrderNumList_${moduleId}">${allOrderNums.map(s=>`<option value="${escHtml(s)}">`).join('')}</datalist></div>
+        <div class="filter-group"><label>商品类目</label><input list="advItemCatList_${moduleId}" id="advItemCat_${moduleId}" placeholder="模糊匹配" oninput="window._applyFilters(${moduleId})"><datalist id="advItemCatList_${moduleId}">${allCategories.map(s=>`<option value="${escHtml(s)}">`).join('')}</datalist></div>
+        <div class="filter-group"><label>SKU名称</label><input list="advItemSkuList_${moduleId}" id="advItemSku_${moduleId}" placeholder="模糊匹配" oninput="window._applyFilters(${moduleId})"><datalist id="advItemSkuList_${moduleId}">${allSkuNames.map(s=>`<option value="${escHtml(s)}">`).join('')}</datalist></div>
+        <div class="filter-group"><label>商品ID</label><input list="advItemIdList_${moduleId}" id="advItemId_${moduleId}" placeholder="模糊匹配" oninput="window._applyFilters(${moduleId})"><datalist id="advItemIdList_${moduleId}">${allProductIds.map(s=>`<option value="${escHtml(s)}">`).join('')}</datalist></div>
+        <div class="filter-group"><label>收件信息</label><input id="advRecipient_${moduleId}" placeholder="模糊匹配" oninput="window._applyFilters(${moduleId})"></div>
+        <div class="filter-group"><label>快递单号</label><input list="advTrackingList_${moduleId}" id="advTracking_${moduleId}" placeholder="模糊匹配" oninput="window._applyFilters(${moduleId})"><datalist id="advTrackingList_${moduleId}">${allTrackingNums.map(s=>`<option value="${escHtml(s)}">`).join('')}</datalist></div>
+        <div class="filter-group"><label>备注关键词</label><input list="advNotesList_${moduleId}" id="advNotes_${moduleId}" placeholder="模糊匹配" oninput="window._applyFilters(${moduleId})"><datalist id="advNotesList_${moduleId}">${allNotes.map(s=>`<option value="${escHtml(s)}">`).join('')}</datalist></div>
+        <div class="filter-group"><label>下单日期 从</label><input type="date" id="advDateStart_${moduleId}" onchange="window._applyFilters(${moduleId})"></div>
+        <div class="filter-group"><label>下单日期 至</label><input type="date" id="advDateEnd_${moduleId}" onchange="window._applyFilters(${moduleId})"></div>
+        <div class="filter-group"><label>售价范围</label><div class="filter-range"><input type="number" id="advSellMin_${moduleId}" placeholder="最小" step="0.01" oninput="window._applyFilters(${moduleId})"><span>-</span><input type="number" id="advSellMax_${moduleId}" placeholder="最大" step="0.01" oninput="window._applyFilters(${moduleId})"></div></div>
+        <div class="filter-group"><label>成本范围</label><div class="filter-range"><input type="number" id="advCostMin_${moduleId}" placeholder="最小" step="0.01" oninput="window._applyFilters(${moduleId})"><span>-</span><input type="number" id="advCostMax_${moduleId}" placeholder="最大" step="0.01" oninput="window._applyFilters(${moduleId})"></div></div>
+        <div class="filter-group"><label>利润范围</label><div class="filter-range"><input type="number" id="advProfitMin_${moduleId}" placeholder="最小" step="0.01" oninput="window._applyFilters(${moduleId})"><span>-</span><input type="number" id="advProfitMax_${moduleId}" placeholder="最大" step="0.01" oninput="window._applyFilters(${moduleId})"></div></div>
+        <div class="filter-group"><label>利润率范围(%)</label><div class="filter-range"><input type="number" id="advRateMin_${moduleId}" placeholder="最小" step="0.01" oninput="window._applyFilters(${moduleId})"><span>-</span><input type="number" id="advRateMax_${moduleId}" placeholder="最大" step="0.01" oninput="window._applyFilters(${moduleId})"></div></div>
+      </div>
+      <div class="settings-row"><div class="dropdown-wrap"><button class="btn btn-outline btn-sm" onclick="window._toggleDropdown('drop_${moduleId}')">⚙️ 设置</button><div class="dropdown-menu" id="drop_${moduleId}"><button onclick="window._toggleColVis(${moduleId})">👁 列设置</button><button onclick="window._clearOrdersPwd(${moduleId})" style="color:#e74c3c;">🗑 清理数据</button></div></div><span>共 <strong id="cnt_${moduleId}">${orders.length}</strong> 条</span></div>
+      <div class="col-vis-panel" id="colVis_${moduleId}" style="display:none;">${Object.entries(colVis).map(([k,v]) => `<label><input type="checkbox" data-col="${k}" ${v?'checked':''}>${k==='storeName'?'店铺':k==='orderDate'?'下单日期':k==='orderNumber'?'订单号':k==='items'?'商品信息':k==='images'?'图片':k==='sellingPrice'?'售价':k==='orderTotalCost'?'订单总成本':k==='profitRate'?'利润(率)':k==='recipientInfo'?'收件信息':k==='trackingNumber'?'快递单号':k==='notes'?'备注':k}</label>`).join('')}<button class="btn btn-primary btn-xs" onclick="window._applyColVis(${moduleId})">✅ 应用列设置</button></div></div>
+      <div class="card"><div class="summary-toggle" onclick="window._toggleSummary(${moduleId})"><span class="arrow">▶</span> 📊 数据汇总</div><div class="summary-content" id="sumContent_${moduleId}"><div class="summary-item"><div class="s-val">${formatMoney(totalSelling)}</div><div class="s-label">总售价</div></div><div class="summary-item"><div class="s-val">${formatMoney(totalShip)}</div><div class="s-label">总运费</div></div><div class="summary-item"><div class="s-val">${formatMoney(totalOther)}</div><div class="s-label">总其他费用</div></div><div class="summary-item"><div class="s-val">${formatMoney(totalShip+totalOther)}</div><div class="s-label">合计总成本</div></div><div class="summary-item"><div class="s-val" style="color:${totalProfit>=0?'#27ae60':'#e74c3c'}">${formatMoney(totalProfit)}</div><div class="s-label">合计总利润</div></div><div class="summary-item"><div class="s-val">${formatPercent(totalRate)}</div><div class="s-label">合计总利润率</div></div></div></div>
+      <div class="card"><div class="table-container"><table><thead id="thead_${moduleId}"></thead><tbody id="tbody_${moduleId}"></tbody></table></div></div>`;
+                panel.innerHTML = html;
+                applyFilters(moduleId);
+            }
+
+            function applyFilters(moduleId) {
+                const orders = cleanAndSortOrders(moduleId);
+                const gs = (document.getElementById('globalSearch_' + moduleId)?.value || '').toLowerCase();
+                const advStore = (document.getElementById('advStore_' + moduleId)?.value || '').toLowerCase();
+                const advOrderNum = (document.getElementById('advOrderNum_' + moduleId)?.value || '').toLowerCase();
+                const advItemCat = (document.getElementById('advItemCat_' + moduleId)?.value || '').toLowerCase();
+                const advItemSku = (document.getElementById('advItemSku_' + moduleId)?.value || '').toLowerCase();
+                const advItemId = (document.getElementById('advItemId_' + moduleId)?.value || '').toLowerCase();
+                const advRecipient = (document.getElementById('advRecipient_' + moduleId)?.value || '').toLowerCase();
+                const advTracking = (document.getElementById('advTracking_' + moduleId)?.value || '').toLowerCase();
+                const advNotes = (document.getElementById('advNotes_' + moduleId)?.value || '').toLowerCase();
+                const advDateStart = document.getElementById('advDateStart_' + moduleId)?.value || '';
+                const advDateEnd = document.getElementById('advDateEnd_' + moduleId)?.value || '';
+                const advSellMin = parseFloat(document.getElementById('advSellMin_' + moduleId)?.value);
+                const advSellMax = parseFloat(document.getElementById('advSellMax_' + moduleId)?.value);
+                const advCostMin = parseFloat(document.getElementById('advCostMin_' + moduleId)?.value);
+                const advCostMax = parseFloat(document.getElementById('advCostMax_' + moduleId)?.value);
+                const advProfitMin = parseFloat(document.getElementById('advProfitMin_' + moduleId)?.value);
+                const advProfitMax = parseFloat(document.getElementById('advProfitMax_' + moduleId)?.value);
+                const advRateMin = parseFloat(document.getElementById('advRateMin_' + moduleId)?.value);
+                const advRateMax = parseFloat(document.getElementById('advRateMax_' + moduleId)?.value);
+                let filtered = orders;
+                if (gs) filtered = filtered.filter(o => JSON.stringify(o).toLowerCase().includes(gs));
+                if (advStore) filtered = filtered.filter(o => (o.storeName || '').toLowerCase().includes(advStore));
+                if (advOrderNum) filtered = filtered.filter(o => (o.orderNumber || '').toLowerCase().includes(
+                advOrderNum));
+                if (advItemCat) filtered = filtered.filter(o => (o.items || []).some(i => (i.category || '').toLowerCase()
+                    .includes(advItemCat)));
+                if (advItemSku) filtered = filtered.filter(o => (o.items || []).some(i => (i.skuName || '').toLowerCase()
+                    .includes(advItemSku)));
+                if (advItemId) filtered = filtered.filter(o => (o.items || []).some(i => (i.productId || '').toLowerCase()
+                    .includes(advItemId)));
+                if (advRecipient) filtered = filtered.filter(o => (o.recipientInfo || '').toLowerCase().includes(
+                advRecipient));
+                if (advTracking) filtered = filtered.filter(o => (o.trackingNumber || '').toLowerCase().includes(
+                advTracking));
+                if (advNotes) filtered = filtered.filter(o => (o.notes || []).some(n => n.toLowerCase().includes(
+                advNotes)));
+                if (advDateStart) filtered = filtered.filter(o => o.orderDate >= advDateStart);
+                if (advDateEnd) filtered = filtered.filter(o => o.orderDate <= advDateEnd + 'T23:59:59');
+                if (!isNaN(advSellMin)) filtered = filtered.filter(o => (parseFloat(o.sellingPrice) || 0) >= advSellMin);
+                if (!isNaN(advSellMax)) filtered = filtered.filter(o => (parseFloat(o.sellingPrice) || 0) <= advSellMax);
+                if (!isNaN(advCostMin)) filtered = filtered.filter(o => (parseFloat(o.orderTotalCost) || 0) >= advCostMin);
+                if (!isNaN(advCostMax)) filtered = filtered.filter(o => (parseFloat(o.orderTotalCost) || 0) <= advCostMax);
+                if (!isNaN(advProfitMin)) filtered = filtered.filter(o => (parseFloat(o.profit) || 0) >= advProfitMin);
+                if (!isNaN(advProfitMax)) filtered = filtered.filter(o => (parseFloat(o.profit) || 0) <= advProfitMax);
+                if (!isNaN(advRateMin)) filtered = filtered.filter(o => (parseFloat(o.profitRate) || 0) >= advRateMin);
+                if (!isNaN(advRateMax)) filtered = filtered.filter(o => (parseFloat(o.profitRate) || 0) <= advRateMax);
+                filteredOrdersCache[moduleId] = filtered;
+                renderOrderTable(moduleId, filtered);
+            }
+
+            function renderOrderTable(moduleId, orders) {
+                const thead = document.getElementById('thead_' + moduleId);
+                const tbody = document.getElementById('tbody_' + moduleId);
+                const colVis = getSettings().colVisibility;
+                const products = getProducts();
+                const productMap = {};
+                products.forEach(p => productMap[p.productId + '||' + p.category] = p);
+                let h = ''; if (colVis.storeName) h += '<th>店铺</th>'; if (colVis.orderDate) h += '<th>下单日期</th>'; if (colVis
+                    .orderNumber) h += '<th>订单号</th>'; if (colVis.items) h += '<th>商品信息</th>';
+                h += '<th>图片</th>'; if (colVis.sellingPrice) h += '<th>售价</th>'; if (colVis.orderTotalCost) h +=
+                    '<th>订单总成本</th>'; if (colVis.profitRate) h += '<th>利润(率)</th>'; if (colVis.recipientInfo) h +=
+                    '<th>收件信息</th>'; if (colVis.trackingNumber) h += '<th>快递单号</th>'; if (colVis.notes) h += '<th>备注</th>';
+                h += '<th>操作</th>';
+                thead.innerHTML = h;
+                if (orders.length === 0) { tbody.innerHTML =
+                        '<tr><td colspan="100" style="text-align:center;padding:30px;">无数据</td></tr>'; } else {
+                    let r = '';
+                    orders.forEach(o => {
+                        const itemsStr = (o.items || []).map(i => { const prod = productMap[i.productId + '||' + i
+                                .category];
+                            const productName = prod ? prod.productName : (i.category || ''); return `${escHtml(productName)} / ${escHtml(i.skuName)} x${i.quantity||1}<br><small>ID:${escHtml(i.productId||'-')}</small>`; })
+                            .join('<br>');
+                        const imagesHtml = (o.items || []).map(i => renderThumbImg(i.imageUrl)).join(' ');
+                        const costDetail =
+                            `<span class="order-total-cost">${formatMoney(o.orderTotalCost)}</span><br><small>运费:${formatMoney(o.cartShipping)} 其他:${formatMoney(o.cartOtherCost)}</small>`;
+                        const profitInfo =
+                            `<span>利润：${formatMoney(o.profit)}</span><br><span>利润率：${formatPercent(o.profitRate)}</span>`;
+                        const notesDisplay = (o.notes || []).length > 0 ? escHtml(o.notes.join('，')) : '-';
+                        r += '<tr>';
+                        if (colVis.storeName) r += `<td>${escHtml(o.storeName||'-')}</td>`; if (colVis.orderDate) r +=
+                            `<td>${formatDateOnly(o.orderDate)}</td>`; if (colVis.orderNumber) r +=
+                            `<td>${escHtml(o.orderNumber||'-')}</td>`; if (colVis.items) r +=
+                            `<td style="font-size:0.75rem;">${itemsStr}</td>`;
+                        r += `<td style="text-align:center;">${imagesHtml}</td>`; if (colVis.sellingPrice) r +=
+                            `<td>${formatMoney(o.sellingPrice)}</td>`; if (colVis.orderTotalCost) r +=
+                            `<td>${costDetail}</td>`; if (colVis.profitRate) r += `<td>${profitInfo}</td>`; if (colVis
+                                .recipientInfo) r += `<td>${escHtml(o.recipientInfo||'-')}</td>`; if (colVis
+                            .trackingNumber) r += `<td>${escHtml(o.trackingNumber||'-')}</td>`; if (colVis.notes) r +=
+                            `<td>${notesDisplay}</td>`;
+                        r +=
+                            `<td class="cell-actions"><div class="dropdown-wrap"><button class="btn btn-outline btn-xs" onclick="window._toggleRowActions(event,'${moduleId}','${o.id}')">⚙️</button><div class="dropdown-menu" id="rowActions_${moduleId}_${o.id}"><button onclick="window._editOrder(${moduleId},'${o.id}')">✏️ 编辑</button><button onclick="window._deleteOrder(${moduleId},'${o.id}')">🗑 删除</button></div></div></td></tr>`;
+                    });
+                    tbody.innerHTML = r;
+                }
+                document.getElementById('cnt_' + moduleId).textContent = orders.length;
+            }
+
+            function toggleAdvFilter(moduleId) { document.getElementById('advFilterPanel_' + moduleId)?.classList.toggle(
+                    'show'); }
+
+            function clearFilters(moduleId) { ['globalSearch', 'advStore', 'advOrderNum', 'advItemCat', 'advItemSku',
+                    'advItemId', 'advRecipient', 'advTracking', 'advNotes', 'advDateStart', 'advDateEnd', 'advSellMin',
+                    'advSellMax', 'advCostMin', 'advCostMax', 'advProfitMin', 'advProfitMax', 'advRateMin', 'advRateMax'
+                ].forEach(k => { const el = document.getElementById(k + '_' + moduleId); if (el) el.value = ''; });
+                applyFilters(moduleId); }
+
+            function toggleSummary(moduleId) { document.getElementById('sumToggle_' + moduleId)?.classList.toggle('open');
+                document.getElementById('sumContent_' + moduleId)?.classList.toggle('show'); }
+
+            function toggleDropdown(id) { document.getElementById(id)?.classList.toggle('show'); }
+
+            function toggleColVis(moduleId) { const p = document.getElementById('colVis_' + moduleId);
+                p.style.display = p.style.display === 'none' ? 'flex' : 'none'; }
+
+            function applyColVis(moduleId) { const panel = document.getElementById('colVis_' + moduleId); if (!panel) return;
+                const s = getSettings();
+                panel.querySelectorAll('input[type="checkbox"][data-col]').forEach(cb => { s.colVisibility[cb.dataset
+                        .col] = cb.checked; });
+                saveSettings(s);
+                renderOrderPanel(moduleId); }
+
+            function clearOrdersPwd(moduleId) { const pw = prompt('密码：'); if (pw === '123456') { if (confirm('清空订单管理' +
+                        moduleId + '所有订单？')) { saveOrders(moduleId, []);
+                        renderOrderPanel(moduleId);
+                        updateMemoryBadge();
+                        showToast('已清理', 'success'); } } else if (pw !== null) showToast('密码错误', 'error'); }
+
+            function deleteOrder(moduleId, oid) { if (confirm('删除订单？')) { saveOrders(moduleId, getOrders(moduleId).filter(
+                    o => o.id !== oid));
+                renderOrderPanel(moduleId);
+                updateMemoryBadge(); } }
+
+            function editOrder(moduleId, oid) { const o = getOrders(moduleId).find(x => x.id === oid); if (o)
+                openOrderForm(moduleId, o); }
+
+            function toggleRowActions(event, moduleId, orderId) { event.stopPropagation();
+                const menu = document.getElementById('rowActions_' + moduleId + '_' + orderId); if (menu) menu.classList
+                    .toggle('show'); }
+
+            function openOrderForm(moduleId, existing = null) {
+                const products = getProducts();
+                const orders = getOrders(moduleId);
+                const storeNames = [...new Set(orders.map(o => o.storeName).filter(Boolean))];
+                const allNotes = [...new Set(orders.flatMap(o => o.notes || []).filter(Boolean))];
+                const o = existing || { id: '', items: [], sellingPrice: 0, cartShipping: 0, cartOtherCost: 0,
+                    orderDate: nowDateTime(), storeName: storeNames.length > 0 ? storeNames[storeNames.length - 1] :
+                        '', orderNumber: '', recipientInfo: '', trackingNumber: '', notes: [] };
+                const cartItems = (o.items || []).map(item => ({ ...item, quantity: item.quantity || 1 }));
+                window['_cart_' + moduleId] = JSON.parse(JSON.stringify(cartItems));
+                window['_notes_' + moduleId] = JSON.parse(JSON.stringify(o.notes || []));
+                const allCategories = [...new Set(products.map(p => p.category).filter(Boolean))];
+                let html =
+                    `<div class="modal-overlay" id="orderModal"><div class="modal" style="max-width:950px"><div class="modal-header"><span>${existing ? '编辑' : '录入'}订单</span><button class="modal-close" onclick="window._closeModal('orderModal')">✕</button></div>
+      <div style="background:#f8fafc;padding:12px;border-radius:8px;margin-bottom:12px;"><strong>📦 购物车</strong>
+      <div class="form-row"><select id="cartCat_${moduleId}" onchange="window._onCartCat(${moduleId})"><option value="">选择类目</option>${allCategories.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('')}</select><select id="cartProd_${moduleId}" onchange="window._onCartProd(${moduleId})"><option value="">选择商品</option></select><select id="cartSku_${moduleId}" onchange="window._onCartSku(${moduleId})"><option value="">选择SKU</option></select><input type="number" id="cartQty_${moduleId}" value="1" min="1" style="max-width:60px;" title="数量"><input class="readonly-field" id="cartCost_${moduleId}" value="¥0.00" readonly style="max-width:100px;"></div>
+      <button class="btn btn-success btn-sm" onclick="window._addToCart(${moduleId})">➕加入购物车</button></div>
+      <div class="table-container" style="max-height:180px;margin-bottom:12px;"><table style="min-width:700px;"><thead><tr><th>图片</th><th>类目</th><th>商品ID</th><th>SKU</th><th>数量</th><th>总成本</th><th></th></tr></thead><tbody id="cartBody_${moduleId}"></tbody></table></div>
+      <div class="cart-summary" id="cartSum_${moduleId}">购物车总成本：¥0.00</div>
+      <div class="form-row"><div class="form-group"><label>售价</label><input type="number" id="sell_${moduleId}" value="${o.sellingPrice}" step="0.01" onchange="window._calcOrder(${moduleId})"></div><div class="form-group"><label>运费</label><input type="number" id="ship_${moduleId}" value="${o.cartShipping}" step="0.01" onchange="window._calcOrder(${moduleId})"></div><div class="form-group"><label>其他费用</label><input type="number" id="other_${moduleId}" value="${o.cartOtherCost}" step="0.01" onchange="window._calcOrder(${moduleId})"></div></div>
+      <div class="form-row"><div class="form-group"><label>订单总成本</label><input class="readonly-field" id="totalCost_${moduleId}" readonly></div><div class="form-group"><label>利润</label><input class="readonly-field" id="profit_${moduleId}" readonly></div><div class="form-group"><label>利润率</label><input class="readonly-field" id="rate_${moduleId}" readonly></div><div class="form-group"><label>下单日期</label><input type="datetime-local" id="date_${moduleId}" value="${o.orderDate || nowDateTime()}"></div></div>
+      <div class="form-row"><div class="form-group"><label>店铺名称</label><input list="storeList_${moduleId}" id="store_${moduleId}" value="${escHtml(o.storeName)}"><datalist id="storeList_${moduleId}">${storeNames.map(s => `<option value="${escHtml(s)}">`).join('')}</datalist></div><div class="form-group"><label>订单号</label><input id="onum_${moduleId}" value="${escHtml(o.orderNumber)}"></div><div class="form-group"><label>收件信息</label><input id="rec_${moduleId}" value="${escHtml(o.recipientInfo)}"></div></div>
+      <div class="form-row"><div class="form-group"><label>快递单号</label><input id="track_${moduleId}" value="${escHtml(o.trackingNumber)}"></div><div class="form-group"><label>备注</label><div style="display:flex"><input list="noteList_${moduleId}" id="noteInput_${moduleId}" placeholder="输入备注"><datalist id="noteList_${moduleId}">${allNotes.map(n => `<option value="${escHtml(n)}">`).join('')}</datalist><button type="button" class="btn btn-outline btn-sm" onclick="window._addNote(${moduleId})">＋</button></div><div id="notesList_${moduleId}" style="margin-top:6px;"></div></div></div>
+      <div style="text-align:right;margin-top:16px;"><button class="btn btn-outline" onclick="window._closeModal('orderModal')">取消</button><button class="btn btn-primary" onclick="window._submitOrder(${moduleId},'${existing ? o.id : ''}')">保存</button></div></div></div>`;
+                document.getElementById('modalContainer').innerHTML = html;
+                refreshCart(moduleId);
+                refreshNotes(moduleId);
+                calcOrder(moduleId); if (allCategories.length > 0) { document.getElementById('cartCat_' + moduleId).value =
+                        allCategories[0];
+                    onCartCat(moduleId); }
+            }
+
+            function onCartCat(mid) { const cat = document.getElementById('cartCat_' + mid)?.value;
+                const prodSel = document.getElementById('cartProd_' + mid);
+                const skuSel = document.getElementById('cartSku_' + mid);
+                const products = getProducts().filter(p => p.category === cat);
+                prodSel.innerHTML = '<option value="">选择商品</option>' + products.map(p =>
+                    `<option value="${p.id}">${escHtml(p.productName||p.productId)} (${escHtml(p.productId)})</option>`).join(
+                    '');
+                skuSel.innerHTML = '<option value="">选择SKU</option>';
+                document.getElementById('cartCost_' + mid).value = '¥0.00'; }
+
+            function onCartProd(mid) { const prodId = document.getElementById('cartProd_' + mid)?.value;
+                const skuSel = document.getElementById('cartSku_' + mid);
+                const product = getProducts().find(p => p.id === prodId);
+                skuSel.innerHTML = '<option value="">选择SKU</option>'; if (product && product.skus) { skuSel.innerHTML +=
+                        product.skus.map((s, i) =>
+                            `<option value="${i}" data-cost="${s.totalCost}" data-img="${escHtml(s.imageUrl||'')}">${escHtml(s.skuName)}</option>`
+                            ).join(''); }
+                document.getElementById('cartCost_' + mid).value = '¥0.00'; }
+
+            function onCartSku(mid) { const skuSel = document.getElementById('cartSku_' + mid); if (skuSel && skuSel
+                    .selectedIndex > 0) { const opt = skuSel.options[skuSel.selectedIndex];
+                    document.getElementById('cartCost_' + mid).value = formatMoney(parseFloat(opt.dataset.cost)); } else {
+                    document.getElementById('cartCost_' + mid).value = '¥0.00'; } }
+
+            function addToCart(mid) { const skuSel = document.getElementById('cartSku_' + mid);
+                const prodSel = document.getElementById('cartProd_' + mid);
+                const catSel = document.getElementById('cartCat_' + mid);
+                const qty = parseInt(document.getElementById('cartQty_' + mid)?.value) || 1; if (qty < 1) return showToast(
+                    '数量至少为1', 'error'); if (!skuSel || skuSel.selectedIndex <= 0) return showToast('请选择SKU', 'error'); if (
+                    !prodSel || !prodSel.value) return showToast('请选择商品', 'error');
+                const product = getProducts().find(p => p.id === prodSel.value); if (!product) return showToast('商品不存在',
+                    'error');
+                const sku = product.skus[parseInt(skuSel.value)]; if (!sku) return showToast('SKU不存在', 'error');
+                const cart = window['_cart_' + mid] || [];
+                const existIdx = cart.findIndex(i => i.productId === product.productId && i.skuId === sku.skuId); if (
+                    existIdx >= 0) cart[existIdx].quantity += qty;
+                else cart.push({ productId: product.productId, category: catSel?.value || product.category, skuName: sku
+                        .skuName, skuId: sku.skuId, imageUrl: sku.imageUrl, totalCost: sku.totalCost, quantity: qty });
+                window['_cart_' + mid] = cart;
+                refreshCart(mid);
+                calcOrder(mid);
+                document.getElementById('cartSku_' + mid).innerHTML = '<option value="">选择SKU</option>';
+                document.getElementById('cartCost_' + mid).value = '¥0.00';
+                document.getElementById('cartQty_' + mid).value = 1; }
+
+            function refreshCart(mid) { const cart = window['_cart_' + mid] || [];
+                document.getElementById('cartBody_' + mid).innerHTML = cart.map((it, i) =>
+                        `<tr><td>${renderThumbImg(it.imageUrl)}</td><td>${escHtml(it.category)}</td><td>${escHtml(it.productId||'-')}</td><td>${escHtml(it.skuName)}</td><td>${it.quantity||1}</td><td>${formatMoney((it.totalCost||0)*(it.quantity||1))}</td><td><button class="btn btn-danger btn-xs" onclick="window._removeCartItem(${mid},${i})">✕</button></td></tr>`
+                        ).join('') || '<tr><td colspan="7">空</td></tr>';
+                document.getElementById('cartSum_' + mid).textContent = '购物车总成本：' + formatMoney(cart.reduce((s, i) => s + (
+                    parseFloat(i.totalCost) || 0) * (i.quantity || 1), 0)); }
+
+            function removeCartItem(mid, i) { const c = window['_cart_' + mid] || [];
+                c.splice(i, 1);
+                refreshCart(mid);
+                calcOrder(mid); }
+
+            function addNote(mid) { const inp = document.getElementById('noteInput_' + mid); if (!inp.value.trim()) return;
+                const notes = window['_notes_' + mid] || [];
+                notes.push(inp.value.trim());
+                inp.value = '';
+                refreshNotes(mid); }
+
+            function refreshNotes(mid) { const notes = window['_notes_' + mid] || [];
+                document.getElementById('notesList_' + mid).innerHTML = notes.map((n, i) =>
+                    `<span class="chip">${escHtml(n)} <span class="chip-close" onclick="window._removeNote(${mid},${i})">✕</span></span>`
+                    ).join(''); }
+
+            function removeNote(mid, i) { const n = window['_notes_' + mid] || [];
+                n.splice(i, 1);
+                refreshNotes(mid); }
+
+            function calcOrder(mid) { const cart = window['_cart_' + mid] || [];
+                const cartTotal = cart.reduce((s, i) => s + (parseFloat(i.totalCost) || 0) * (i.quantity || 1), 0);
+                const sell = parseFloat(document.getElementById('sell_' + mid)?.value) || 0;
+                const ship = parseFloat(document.getElementById('ship_' + mid)?.value) || 0;
+                const other = parseFloat(document.getElementById('other_' + mid)?.value) || 0;
+                const totalCost = cartTotal + ship + other;
+                const profit = sell - totalCost;
+                const rate = sell > 0 ? (profit / sell * 100) : 0;
+                document.getElementById('totalCost_' + mid).value = formatMoney(totalCost);
+                document.getElementById('profit_' + mid).value = formatMoney(profit);
+                document.getElementById('rate_' + mid).value = formatPercent(rate); }
+
+            function submitOrder(mid, existingId) { const cart = window['_cart_' + mid] || []; if (cart.length === 0) return
+                showToast('购物车不能为空', 'error');
+                const sell = parseFloat(document.getElementById('sell_' + mid).value) || 0;
+                const ship = parseFloat(document.getElementById('ship_' + mid).value) || 0;
+                const other = parseFloat(document.getElementById('other_' + mid).value) || 0;
+                const cartTotal = cart.reduce((s, i) => s + (parseFloat(i.totalCost) || 0) * (i.quantity || 1), 0);
+                const orderTotal = cartTotal + ship + other;
+                const profit = sell - orderTotal;
+                const rate = sell > 0 ? (profit / sell * 100) : 0;
+                const order = { id: existingId || generateId(), items: JSON.parse(JSON.stringify(cart)),
+                    cartTotalCost: cartTotal, sellingPrice: sell, cartShipping: ship, cartOtherCost: other,
+                    orderTotalCost: orderTotal, profit, profitRate: rate, orderDate: document.getElementById('date_' +
+                        mid).value, storeName: document.getElementById('store_' + mid).value.trim(), orderNumber: document
+                        .getElementById('onum_' + mid).value.trim(), recipientInfo: document.getElementById('rec_' + mid)
+                        .value.trim(), trackingNumber: document.getElementById('track_' + mid).value.trim(), notes: window[
+                        '_notes_' + mid] || [] };
+                let orders = getOrders(mid); if (existingId) { const idx = orders.findIndex(o => o.id === existingId); if (
+                        idx >= 0) orders[idx] = order; } else orders.push(order);
+                saveOrders(mid, orders);
+                closeModal('orderModal');
+                delete window['_cart_' + mid];
+                delete window['_notes_' + mid];
+                renderOrderPanel(mid);
+                updateMemoryBadge();
+                showToast(existingId ? '已更新' : '已提交', 'success'); }
+
+            function exportOrders(moduleId) { const orders = cleanAndSortOrders(moduleId); if (orders.length === 0) return
+                    showToast('无数据', 'error');
+                const products = getProducts();
+                const rows = [];
+                orders.forEach(o => { (o.items || []).forEach(item => { const product = products.find(p => p
+                            .productId === item.productId && p.category === item.category);
+                        const skuData = product ? (product.skus || []).find(s => s.skuId === item.skuId) : null;
+                        rows.push({ '店铺': o.storeName || '', '下单日期': formatDateOnly(o.orderDate),
+                            '订单号': o.orderNumber || '', '商品名称': product ? product.productName : '',
+                            '商品ID': item.productId || '', '商品链接': product ? product.productLink : '',
+                            '类目': item.category || '', 'SKU名称': item.skuName || '', '图片URL': item
+                            .imageUrl || '', '成本': skuData ? skuData.cost : (item.totalCost || 0),
+                            '运费': o.cartShipping || 0, '其他费用': o.cartOtherCost || 0, '商品总成本': (item
+                                .totalCost || 0) * (item.quantity || 1), '数量': item.quantity || 1,
+                            '售价': o.sellingPrice || 0, '利润': o.profit || 0, '利润率': o.profitRate || 0,
+                            '收件信息': o.recipientInfo || '', '快递单号': o.trackingNumber || '', '备注': JSON
+                            .stringify(o.notes || []) }); }); });
+                const ws = XLSX.utils.json_to_sheet(rows);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, '订单数据');
+                XLSX.writeFile(wb, '订单数据' + moduleId + '-' + getNowExcelSuffix() + '.xlsx');
+                showToast('导出成功', 'success'); }
+
+            function importOrders(moduleId) { const inp = document.createElement('input');
+                inp.type = 'file';
+                inp.accept = '.xlsx';
+                inp.onchange = e => { const file = e.target.files[0]; if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = ev => { try { const wb = XLSX.read(ev.target.result, { type: 'array' });
+                            const data = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+                            const orderMap = new Map();
+                            data.forEach(row => { const onum = row['订单号'] || ''; if (!orderMap.has(onum)) {
+                                    let notes = []; try { notes = JSON.parse(row['备注'] || '[]'); } catch (
+                                    e) {}
+                                    orderMap.set(onum, { storeName: row['店铺'] || '', orderDate: row[
+                                            '下单日期'] || '', orderNumber: onum, sellingPrice: parseFloat(
+                                            row['售价']) || 0, cartShipping: parseFloat(row['运费']) || 0,
+                                        cartOtherCost: parseFloat(row['其他费用']) || 0, profit: parseFloat(
+                                            row['利润']) || 0, profitRate: parseFloat(row['利润率']) || 0,
+                                        recipientInfo: row['收件信息'] || '', trackingNumber: row['快递单号'] ||
+                                        '', notes, items: [] }); } const order = orderMap.get(onum);
+                                order.items.push({ productId: row['商品ID'] || '', category: row['类目'] || '',
+                                    skuName: row['SKU名称'] || '', skuId: generateId(), imageUrl: row[
+                                        '图片URL'] || '', totalCost: (parseFloat(row['商品总成本']) || 0) / (
+                                        parseInt(row['数量']) || 1), quantity: parseInt(row['数量']) || 1 }); });
+                            const orders = getOrders(moduleId);
+                            orderMap.forEach(order => { const cartTotal = order.items.reduce((s, i) => s + (i
+                                    .totalCost || 0) * (i.quantity || 1), 0);
+                                const orderTotal = cartTotal + (order.cartShipping || 0) + (order
+                                    .cartOtherCost || 0);
+                                const profit = (order.sellingPrice || 0) - orderTotal;
+                                const rate = order.sellingPrice > 0 ? (profit / order.sellingPrice * 100) :
+                                    0;
+                                orders.push({ id: generateId(), ...order, cartTotalCost: cartTotal,
+                                    orderTotalCost: orderTotal, profit, profitRate: rate }); });
+                            saveOrders(moduleId, orders);
+                            renderOrderPanel(moduleId);
+                            updateMemoryBadge();
+                            showToast('导入成功', 'success'); } catch (e) { showToast('导入失败', 'error'); } };
+                    reader.readAsArrayBuffer(file); };
+                inp.click(); }
+
+            // ==================== 蓝旗单模块（含报销记录管理） ====================
+            function renderBlueFlagPanel(moduleId) {
+                const panel = document.getElementById('panel-blueflag_' + moduleId); if (!panel) return;
+                let orders = getBlueOrders(moduleId).filter(o => (o.items || []).length > 0 || o.sellingPrice > 0 || o
+                    .storeName || o.orderNumber);
+                orders.sort((a, b) => (b.orderDate || '').localeCompare(a.orderDate || ''));
+                const totalSell = orders.reduce((s, o) => s + (parseFloat(o.sellingPrice) || 0), 0);
+                const totalComm = orders.reduce((s, o) => s + (parseFloat(o.commission) || 0), 0);
+                const totalAll = totalSell + totalComm;
+                const settings = getSettings();
+                const blueColVis = settings.blueColVisibility || { region: true, storeName: true, orderDate: true,
+                    orderNumber: true, items: true, images: true, sellingPrice: true, commission: true, total: true,
+                    recipientInfo: true, trackingNumber: true, notes: true };
+                const allRegions = [...new Set(orders.map(o => o.region).filter(Boolean))];
+                const allStoreNames = [...new Set(orders.map(o => o.storeName).filter(Boolean))];
+                const allOrderNums = [...new Set(orders.map(o => o.orderNumber).filter(Boolean))];
+                const allCategories = [...new Set(getProducts().map(p => p.category).filter(Boolean))];
+                const allSkuNames = [...new Set(getProducts().flatMap(p => (p.skus || []).map(s => s.skuName)).filter(
+                    Boolean))];
+                const allProductIds = [...new Set(getProducts().map(p => p.productId).filter(Boolean))];
+                const allTrackingNums = [...new Set(orders.map(o => o.trackingNumber).filter(Boolean))];
+                const allNotes = [...new Set(orders.flatMap(o => o.notes || []).filter(Boolean))];
+                let html =
+                    `<div class="card"><div class="card-header"><span class="card-title">📘 蓝旗单${moduleId}</span><div style="display:flex;gap:8px;"><button class="btn btn-outline btn-sm" onclick="window._importBlueOrders(${moduleId})">📤 导入</button><button class="btn btn-outline btn-sm" onclick="window._exportBlueOrders(${moduleId})">📥 导出</button><button class="btn btn-primary btn-sm" onclick="window._openBlueOrderForm(${moduleId})">🛒 录入蓝旗单</button><button class="btn btn-warning btn-sm" onclick="window._createBlueReimbursement(${moduleId})">🧾 一键报销</button></div></div>
+      <div class="filter-area"><input id="blueSearch_${moduleId}" placeholder="🔍 全局搜索..." oninput="window._applyBlueFilters(${moduleId})"><button class="btn btn-outline btn-sm" onclick="window._toggleBlueAdvFilter(${moduleId})">🔧 高级筛选</button><button class="btn btn-outline btn-sm" onclick="window._clearBlueFilters(${moduleId})">🔄清除</button></div>
+      <div class="advanced-filter-panel" id="blueAdvFilterPanel_${moduleId}">
+        <div class="filter-group"><label>地区</label><input list="advBlueRegionList_${moduleId}" id="advBlueRegion_${moduleId}" placeholder="模糊匹配" oninput="window._applyBlueFilters(${moduleId})"><datalist id="advBlueRegionList_${moduleId}">${allRegions.map(s=>`<option value="${escHtml(s)}">`).join('')}</datalist></div>
+        <div class="filter-group"><label>店铺</label><input list="advBlueStoreList_${moduleId}" id="advBlueStore_${moduleId}" placeholder="模糊匹配" oninput="window._applyBlueFilters(${moduleId})"><datalist id="advBlueStoreList_${moduleId}">${allStoreNames.map(s=>`<option value="${escHtml(s)}">`).join('')}</datalist></div>
+        <div class="filter-group"><label>订单号</label><input list="advBlueOrderNumList_${moduleId}" id="advBlueOrderNum_${moduleId}" placeholder="模糊匹配" oninput="window._applyBlueFilters(${moduleId})"><datalist id="advBlueOrderNumList_${moduleId}">${allOrderNums.map(s=>`<option value="${escHtml(s)}">`).join('')}</datalist></div>
+        <div class="filter-group"><label>商品类目</label><input list="advBlueItemCatList_${moduleId}" id="advBlueItemCat_${moduleId}" placeholder="模糊匹配" oninput="window._applyBlueFilters(${moduleId})"><datalist id="advBlueItemCatList_${moduleId}">${allCategories.map(s=>`<option value="${escHtml(s)}">`).join('')}</datalist></div>
+        <div class="filter-group"><label>SKU名称</label><input list="advBlueItemSkuList_${moduleId}" id="advBlueItemSku_${moduleId}" placeholder="模糊匹配" oninput="window._applyBlueFilters(${moduleId})"><datalist id="advBlueItemSkuList_${moduleId}">${allSkuNames.map(s=>`<option value="${escHtml(s)}">`).join('')}</datalist></div>
+        <div class="filter-group"><label>商品ID</label><input list="advBlueItemIdList_${moduleId}" id="advBlueItemId_${moduleId}" placeholder="模糊匹配" oninput="window._applyBlueFilters(${moduleId})"><datalist id="advBlueItemIdList_${moduleId}">${allProductIds.map(s=>`<option value="${escHtml(s)}">`).join('')}</datalist></div>
+        <div class="filter-group"><label>快递单号</label><input list="advBlueTrackingList_${moduleId}" id="advBlueTracking_${moduleId}" placeholder="模糊匹配" oninput="window._applyBlueFilters(${moduleId})"><datalist id="advBlueTrackingList_${moduleId}">${allTrackingNums.map(s=>`<option value="${escHtml(s)}">`).join('')}</datalist></div>
+        <div class="filter-group"><label>备注关键词</label><input list="advBlueNotesList_${moduleId}" id="advBlueNotes_${moduleId}" placeholder="模糊匹配" oninput="window._applyBlueFilters(${moduleId})"><datalist id="advBlueNotesList_${moduleId}">${allNotes.map(s=>`<option value="${escHtml(s)}">`).join('')}</datalist></div>
+        <div class="filter-group"><label>下单日期 从</label><input type="date" id="advBlueDateStart_${moduleId}" onchange="window._applyBlueFilters(${moduleId})"></div>
+        <div class="filter-group"><label>下单日期 至</label><input type="date" id="advBlueDateEnd_${moduleId}" onchange="window._applyBlueFilters(${moduleId})"></div>
+        <div class="filter-group"><label>售价范围</label><div class="filter-range"><input type="number" id="advBlueSellMin_${moduleId}" placeholder="最小" step="0.01" oninput="window._applyBlueFilters(${moduleId})"><span>-</span><input type="number" id="advBlueSellMax_${moduleId}" placeholder="最大" step="0.01" oninput="window._applyBlueFilters(${moduleId})"></div></div>
+        <div class="filter-group"><label>佣金范围</label><div class="filter-range"><input type="number" id="advBlueCommMin_${moduleId}" placeholder="最小" step="0.01" oninput="window._applyBlueFilters(${moduleId})"><span>-</span><input type="number" id="advBlueCommMax_${moduleId}" placeholder="最大" step="0.01" oninput="window._applyBlueFilters(${moduleId})"></div></div>
+        <div class="filter-group"><label>本佣合计范围</label><div class="filter-range"><input type="number" id="advBlueTotalMin_${moduleId}" placeholder="最小" step="0.01" oninput="window._applyBlueFilters(${moduleId})"><span>-</span><input type="number" id="advBlueTotalMax_${moduleId}" placeholder="最大" step="0.01" oninput="window._applyBlueFilters(${moduleId})"></div></div>
+      </div>
+      <div class="settings-row"><div class="dropdown-wrap"><button class="btn btn-outline btn-sm" onclick="window._toggleDropdown('blueDrop_${moduleId}')">⚙️ 设置</button><div class="dropdown-menu" id="blueDrop_${moduleId}"><button onclick="window._toggleBlueColVis(${moduleId})">👁 列设置</button><button onclick="window._showBlueReimbHistory(${moduleId})">🧾 报销记录</button><button onclick="window._clearBlueOrdersPwd(${moduleId})" style="color:#e74c3c;">🗑 清理数据</button></div></div><span>共 <strong id="blueCnt_${moduleId}">${orders.length}</strong> 条</span></div>
+      <div class="col-vis-panel" id="blueColVis_${moduleId}" style="display:none;">${Object.entries(blueColVis).map(([k,v]) => `<label><input type="checkbox" data-col="${k}" ${v?'checked':''}>${k==='region'?'地区':k==='storeName'?'店铺':k==='orderDate'?'下单日期':k==='orderNumber'?'订单号':k==='items'?'商品信息':k==='images'?'图片':k==='sellingPrice'?'售价':k==='commission'?'佣金':k==='total'?'本佣合计':k==='recipientInfo'?'收件信息':k==='trackingNumber'?'快递单号':k==='notes'?'备注':k}</label>`).join('')}<button class="btn btn-primary btn-xs" onclick="window._applyBlueColVis(${moduleId})">✅ 应用列设置</button></div>
+      <div class="card"><div class="summary-toggle" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('show')"><span class="arrow">▶</span> 📊 汇总</div><div class="summary-content"><div class="summary-item"><div class="s-val">${formatMoney(totalSell)}</div><div class="s-label">总售价</div></div><div class="summary-item"><div class="s-val">${formatMoney(totalComm)}</div><div class="s-label">总佣金</div></div><div class="summary-item"><div class="s-val">${formatMoney(totalAll)}</div><div class="s-label">总本佣合计</div></div></div></div>
+      <div class="card"><div class="table-container"><table><thead id="blueThead_${moduleId}"></thead><tbody id="blueBody_${moduleId}"></tbody></table></div></div>`;
+                panel.innerHTML = html;
+                applyBlueFilters(moduleId);
+            }
+
+            function applyBlueFilters(moduleId) {
+                const gs = (document.getElementById('blueSearch_' + moduleId)?.value || '').toLowerCase();
+                let orders = getBlueOrders(moduleId).filter(o => (o.items || []).length > 0 || o.sellingPrice > 0 || o
+                    .storeName || o.orderNumber);
+                const advRegion = (document.getElementById('advBlueRegion_' + moduleId)?.value || '').toLowerCase();
+                const advStore = (document.getElementById('advBlueStore_' + moduleId)?.value || '').toLowerCase();
+                const advOrderNum = (document.getElementById('advBlueOrderNum_' + moduleId)?.value || '').toLowerCase();
+                const advItemCat = (document.getElementById('advBlueItemCat_' + moduleId)?.value || '').toLowerCase();
+                const advItemSku = (document.getElementById('advBlueItemSku_' + moduleId)?.value || '').toLowerCase();
+                const advItemId = (document.getElementById('advBlueItemId_' + moduleId)?.value || '').toLowerCase();
+                const advTracking = (document.getElementById('advBlueTracking_' + moduleId)?.value || '').toLowerCase();
+                const advNotes = (document.getElementById('advBlueNotes_' + moduleId)?.value || '').toLowerCase();
+                const advDateStart = document.getElementById('advBlueDateStart_' + moduleId)?.value || '';
+                const advDateEnd = document.getElementById('advBlueDateEnd_' + moduleId)?.value || '';
+                const advSellMin = parseFloat(document.getElementById('advBlueSellMin_' + moduleId)?.value);
+                const advSellMax = parseFloat(document.getElementById('advBlueSellMax_' + moduleId)?.value);
+                const advCommMin = parseFloat(document.getElementById('advBlueCommMin_' + moduleId)?.value);
+                const advCommMax = parseFloat(document.getElementById('advBlueCommMax_' + moduleId)?.value);
+                const advTotalMin = parseFloat(document.getElementById('advBlueTotalMin_' + moduleId)?.value);
+                const advTotalMax = parseFloat(document.getElementById('advBlueTotalMax_' + moduleId)?.value);
+                if (gs) orders = orders.filter(o => JSON.stringify(o).toLowerCase().includes(gs));
+                if (advRegion) orders = orders.filter(o => (o.region || '').toLowerCase().includes(advRegion));
+                if (advStore) orders = orders.filter(o => (o.storeName || '').toLowerCase().includes(advStore));
+                if (advOrderNum) orders = orders.filter(o => (o.orderNumber || '').toLowerCase().includes(advOrderNum));
+                if (advItemCat) orders = orders.filter(o => (o.items || []).some(i => (i.category || '').toLowerCase()
+                    .includes(advItemCat)));
+                if (advItemSku) orders = orders.filter(o => (o.items || []).some(i => (i.skuName || '').toLowerCase()
+                    .includes(advItemSku)));
+                if (advItemId) orders = orders.filter(o => (o.items || []).some(i => (i.productId || '').toLowerCase()
+                    .includes(advItemId)));
+                if (advTracking) orders = orders.filter(o => (o.trackingNumber || '').toLowerCase().includes(advTracking));
+                if (advNotes) orders = orders.filter(o => (o.notes || []).some(n => n.toLowerCase().includes(advNotes)));
+                if (advDateStart) orders = orders.filter(o => o.orderDate >= advDateStart);
+                if (advDateEnd) orders = orders.filter(o => o.orderDate <= advDateEnd + 'T23:59:59');
+                if (!isNaN(advSellMin)) orders = orders.filter(o => (parseFloat(o.sellingPrice) || 0) >= advSellMin);
+                if (!isNaN(advSellMax)) orders = orders.filter(o => (parseFloat(o.sellingPrice) || 0) <= advSellMax);
+                if (!isNaN(advCommMin)) orders = orders.filter(o => (parseFloat(o.commission) || 0) >= advCommMin);
+                if (!isNaN(advCommMax)) orders = orders.filter(o => (parseFloat(o.commission) || 0) <= advCommMax);
+                if (!isNaN(advTotalMin)) orders = orders.filter(o => ((parseFloat(o.sellingPrice) || 0) + (parseFloat(o
+                    .commission) || 0)) >= advTotalMin);
+                if (!isNaN(advTotalMax)) orders = orders.filter(o => ((parseFloat(o.sellingPrice) || 0) + (parseFloat(o
+                    .commission) || 0)) <= advTotalMax);
+                orders.sort((a, b) => (b.orderDate || '').localeCompare(a.orderDate || ''));
+                blueFilteredCache[moduleId] = orders;
+                const settings = getSettings();
+                const blueColVis = settings.blueColVisibility || { region: true, storeName: true, orderDate: true,
+                    orderNumber: true, items: true, images: true, sellingPrice: true, commission: true, total: true,
+                    recipientInfo: true, trackingNumber: true, notes: true };
+                const products = getProducts();
+                const productMap = {};
+                products.forEach(p => productMap[p.productId + '||' + p.category] = p);
+                const thead = document.getElementById('blueThead_' + moduleId);
+                const tbody = document.getElementById('blueBody_' + moduleId);
+                let h = '';
+                if (blueColVis.region) h += '<th>地区</th>';
+                if (blueColVis.storeName) h += '<th>店铺</th>';
+                if (blueColVis.orderDate) h += '<th>下单日期</th>';
+                if (blueColVis.orderNumber) h += '<th>订单号</th>';
+                if (blueColVis.items) h += '<th>商品信息</th>';
+                if (blueColVis.images) h += '<th>图片</th>';
+                if (blueColVis.sellingPrice) h += '<th>售价</th>';
+                if (blueColVis.commission) h += '<th>佣金</th>';
+                if (blueColVis.total) h += '<th>本佣合计</th>';
+                if (blueColVis.recipientInfo) h += '<th>收件信息</th>';
+                if (blueColVis.trackingNumber) h += '<th>快递单号</th>';
+                if (blueColVis.notes) h += '<th>备注</th>';
+                h += '<th>操作</th>';
+                thead.innerHTML = h;
+                if (orders.length === 0) { tbody.innerHTML =
+                        '<tr><td colspan="100" style="text-align:center;padding:30px;">无数据</td></tr>'; } else {
+                    let r = '';
+                    orders.forEach(o => {
+                        const itemsStr = (o.items || []).map(i => { const prod = productMap[i.productId + '||' + i
+                                .category];
+                            const name = prod ? prod.productName : (i.category || ''); return `${escHtml(name)} / ${escHtml(i.skuName)} x${i.quantity||1}<br><small>ID:${escHtml(i.productId||'-')}</small>`; })
+                            .join('<br>');
+                        const imgs = (o.items || []).map(i => renderThumbImg(i.imageUrl)).join(' ');
+                        const total = (parseFloat(o.sellingPrice) || 0) + (parseFloat(o.commission) || 0);
+                        const notes = (o.notes || []).length > 0 ? escHtml(o.notes.join('，')) : '-';
+                        r += '<tr>';
+                        if (blueColVis.region) r += `<td>${escHtml(o.region||'')}</td>`;
+                        if (blueColVis.storeName) r += `<td>${escHtml(o.storeName||'')}</td>`;
+                        if (blueColVis.orderDate) r += `<td>${formatDateOnly(o.orderDate)}</td>`;
+                        if (blueColVis.orderNumber) r += `<td>${escHtml(o.orderNumber||'')}</td>`;
+                        if (blueColVis.items) r +=
+                        `<td style="font-size:0.75rem;">${itemsStr}</td>`;
+                        if (blueColVis.images) r += `<td>${imgs}</td>`;
+                        if (blueColVis.sellingPrice) r += `<td>${formatMoney(o.sellingPrice)}</td>`;
+                        if (blueColVis.commission) r += `<td>${formatMoney(o.commission)}</td>`;
+                        if (blueColVis.total) r += `<td><strong>${formatMoney(total)}</strong></td>`;
+                        if (blueColVis.recipientInfo) r +=
+                        `<td>${escHtml(o.recipientInfo||'')}</td>`;
+                        if (blueColVis.trackingNumber) r +=
+                        `<td>${escHtml(o.trackingNumber||'')}</td>`;
+                        if (blueColVis.notes) r += `<td>${notes}</td>`;
+                        r +=
+                            `<td class="cell-actions"><button class="btn btn-outline btn-xs" onclick="window._editBlueOrder(${moduleId},'${o.id}')">✏️</button><button class="btn btn-danger btn-xs" onclick="window._deleteBlueOrder(${moduleId},'${o.id}')">🗑</button></td></tr>`;
+                    });
+                    tbody.innerHTML = r;
+                }
+                document.getElementById('blueCnt_' + moduleId).textContent = orders.length;
+            }
+
+            function clearBlueFilters(moduleId) {
+                document.getElementById('blueSearch_' + moduleId).value = '';
+                const prefix = ['advBlueRegion', 'advBlueStore', 'advBlueOrderNum', 'advBlueItemCat', 'advBlueItemSku',
+                    'advBlueItemId', 'advBlueTracking', 'advBlueNotes', 'advBlueDateStart', 'advBlueDateEnd',
+                    'advBlueSellMin', 'advBlueSellMax', 'advBlueCommMin', 'advBlueCommMax', 'advBlueTotalMin',
+                    'advBlueTotalMax'
+                ];
+                prefix.forEach(p => { const el = document.getElementById(p + '_' + moduleId); if (el) el.value = ''; });
+                applyBlueFilters(moduleId);
+            }
+
+            function toggleBlueAdvFilter(moduleId) { document.getElementById('blueAdvFilterPanel_' + moduleId)?.classList
+                    .toggle('show'); }
+
+            function toggleBlueColVis(moduleId) { const p = document.getElementById('blueColVis_' + moduleId);
+                p.style.display = p.style.display === 'none' ? 'flex' : 'none'; }
+
+            function applyBlueColVis(moduleId) { const panel = document.getElementById('blueColVis_' + moduleId); if (!panel)
+                    return;
+                const s = getSettings(); if (!s.blueColVisibility) s.blueColVisibility = {};
+                panel.querySelectorAll('input[type="checkbox"][data-col]').forEach(cb => { s.blueColVisibility[cb.dataset
+                        .col] = cb.checked; });
+                saveSettings(s);
+                renderBlueFlagPanel(moduleId); }
+
+            function clearBlueOrdersPwd(moduleId) { const pw = prompt('密码：'); if (pw === '123456') { if (confirm('清空蓝旗单' +
+                        moduleId + '所有订单？')) { saveBlueOrders(moduleId, []);
+                        renderBlueFlagPanel(moduleId);
+                        updateMemoryBadge();
+                        showToast('已清理', 'success'); } } else if (pw !== null) showToast('密码错误', 'error'); }
+
+            function openBlueOrderForm(moduleId, existing = null) {
+                const products = getProducts();
+                const orders = getBlueOrders(moduleId);
+                const storeNames = [...new Set(orders.map(o => o.storeName).filter(Boolean))];
+                const allNotes = [...new Set(orders.flatMap(o => o.notes || []).filter(Boolean))];
+                const o = existing || { id: '', region: '', storeName: storeNames[0] || '', orderDate: nowDateTime(),
+                    orderNumber: '', items: [], sellingPrice: 0, commission: 0, recipientInfo: '', trackingNumber: '',
+                    notes: [] };
+                window['_blueCart_' + moduleId] = JSON.parse(JSON.stringify((o.items || []).map(i => ({ ...i, quantity: i
+                    .quantity || 1 }))));
+                window['_blueNotes_' + moduleId] = JSON.parse(JSON.stringify(o.notes || []));
+                const allCategories = [...new Set(products.map(p => p.category).filter(Boolean))];
+                let html =
+                    `<div class="modal-overlay" id="blueOrderModal"><div class="modal" style="max-width:950px"><div class="modal-header"><span>${existing?'编辑':'录入'}蓝旗单</span><button class="modal-close" onclick="window._closeModal('blueOrderModal')">✕</button></div>
+      <div style="background:#f8fafc;padding:12px;border-radius:8px;margin-bottom:12px;"><strong>📦 购物车</strong>
+      <div class="form-row"><select id="blueCat_${moduleId}" onchange="window._onBlueCat(${moduleId})"><option value="">选择类目</option>${allCategories.map(c=>`<option>${escHtml(c)}</option>`).join('')}</select><select id="blueProd_${moduleId}" onchange="window._onBlueProd(${moduleId})"><option value="">选择商品</option></select><select id="blueSku_${moduleId}" onchange="window._onBlueSku(${moduleId})"><option value="">选择SKU</option></select><input type="number" id="blueQty_${moduleId}" value="1" min="1" style="max-width:60px;"></div>
+      <button class="btn btn-success btn-sm" onclick="window._addToBlueCart(${moduleId})">➕加入购物车</button></div>
+      <div class="table-container" style="max-height:180px;margin-bottom:12px;"><table><thead><tr><th>图片</th><th>类目</th><th>商品ID</th><th>SKU</th><th>数量</th><th></th></tr></thead><tbody id="blueCartBody_${moduleId}"></tbody></table></div>
+      <div class="form-row"><div class="form-group"><label>地区</label><input id="blueRegion_${moduleId}" value="${escHtml(o.region)}"></div><div class="form-group"><label>店铺</label><input list="blueStoreList_${moduleId}" id="blueStore_${moduleId}" value="${escHtml(o.storeName)}"><datalist id="blueStoreList_${moduleId}">${storeNames.map(s=>`<option value="${escHtml(s)}">`).join('')}</datalist></div><div class="form-group"><label>下单日期</label><input type="datetime-local" id="blueDate_${moduleId}" value="${o.orderDate||nowDateTime()}"></div></div>
+      <div class="form-row"><div class="form-group"><label>订单号</label><input id="blueOrderNum_${moduleId}" value="${escHtml(o.orderNumber)}"></div><div class="form-group"><label>售价</label><input type="number" id="blueSell_${moduleId}" value="${o.sellingPrice}" step="0.01" oninput="window._calcBlueTotal(${moduleId})"></div><div class="form-group"><label>佣金</label><input type="number" id="blueComm_${moduleId}" value="${o.commission}" step="0.01" oninput="window._calcBlueTotal(${moduleId})"></div></div>
+      <div class="form-row"><div class="form-group"><label>本佣合计</label><input class="readonly-field" id="blueTotal_${moduleId}" readonly></div><div class="form-group"><label>收件信息</label><input id="blueRec_${moduleId}" value="${escHtml(o.recipientInfo||'')}"></div><div class="form-group"><label>快递单号</label><input id="blueTrack_${moduleId}" value="${escHtml(o.trackingNumber)}"></div></div>
+      <div class="form-row"><div class="form-group"><label>备注</label><div style="display:flex"><input list="blueNoteList_${moduleId}" id="blueNoteInput_${moduleId}" placeholder="输入备注"><datalist id="blueNoteList_${moduleId}">${allNotes.map(n=>`<option value="${escHtml(n)}">`).join('')}</datalist><button type="button" class="btn btn-outline btn-sm" onclick="window._addBlueNote(${moduleId})">＋</button></div><div id="blueNotesList_${moduleId}" style="margin-top:6px;"></div></div></div>
+      <div style="text-align:right;margin-top:16px;"><button class="btn btn-outline" onclick="window._closeModal('blueOrderModal')">取消</button><button class="btn btn-primary" onclick="window._submitBlueOrder(${moduleId},'${existing?o.id:''}')">保存</button></div></div></div>`;
+                document.getElementById('modalContainer').innerHTML = html;
+                refreshBlueCart(moduleId);
+                refreshBlueNotes(moduleId);
+                calcBlueTotal(moduleId); if (allCategories.length) { document.getElementById('blueCat_' + moduleId).value =
+                        allCategories[0];
+                    onBlueCat(moduleId); }
+            }
+
+            function onBlueCat(mid) { const cat = document.getElementById('blueCat_' + mid)?.value;
+                const prodSel = document.getElementById('blueProd_' + mid);
+                const skuSel = document.getElementById('blueSku_' + mid);
+                const products = getProducts().filter(p => p.category === cat);
+                prodSel.innerHTML = '<option value="">选择商品</option>' + products.map(p =>
+                    `<option value="${p.id}">${escHtml(p.productName||p.productId)}</option>`).join('');
+                skuSel.innerHTML = '<option value="">选择SKU</option>'; }
+
+            function onBlueProd(mid) { const prodId = document.getElementById('blueProd_' + mid)?.value;
+                const skuSel = document.getElementById('blueSku_' + mid);
+                const product = getProducts().find(p => p.id === prodId);
+                skuSel.innerHTML = '<option value="">选择SKU</option>'; if (product && product.skus) { skuSel.innerHTML +=
+                        product.skus.map((s, i) =>
+                            `<option value="${i}">${escHtml(s.skuName)}</option>`).join(''); } }
+
+            function onBlueSku(mid) {}
+
+            function addToBlueCart(mid) { const prodSel = document.getElementById('blueProd_' + mid);
+                const skuSel = document.getElementById('blueSku_' + mid);
+                const catSel = document.getElementById('blueCat_' + mid);
+                const qty = parseInt(document.getElementById('blueQty_' + mid)?.value) || 1; if (!prodSel?.value || skuSel
+                    ?.selectedIndex <= 0) return showToast('请选择商品和SKU', 'error');
+                const product = getProducts().find(p => p.id === prodSel.value); if (!product) return;
+                const sku = product.skus[parseInt(skuSel.value)]; if (!sku) return;
+                const cart = window['_blueCart_' + mid] || [];
+                const exist = cart.findIndex(i => i.productId === product.productId && i.skuId === sku.skuId); if (exist >=
+                    0) cart[exist].quantity += qty;
+                else cart.push({ productId: product.productId, category: catSel?.value || product.category, skuName: sku
+                        .skuName, skuId: sku.skuId, imageUrl: sku.imageUrl, quantity: qty });
+                window['_blueCart_' + mid] = cart;
+                refreshBlueCart(mid);
+                document.getElementById('blueSku_' + mid).innerHTML = '<option value="">选择SKU</option>';
+                document.getElementById('blueQty_' + mid).value = 1; }
+
+            function refreshBlueCart(mid) { const cart = window['_blueCart_' + mid] || [];
+                document.getElementById('blueCartBody_' + mid).innerHTML = cart.map((it, i) =>
+                        `<tr><td>${renderThumbImg(it.imageUrl)}</td><td>${escHtml(it.category)}</td><td>${escHtml(it.productId||'')}</td><td>${escHtml(it.skuName)}</td><td>${it.quantity||1}</td><td><button class="btn btn-danger btn-xs" onclick="window._removeBlueCartItem(${mid},${i})">✕</button></td></tr>`
+                        ).join('') || '<tr><td colspan="6">空</td></tr>'; }
+
+            function removeBlueCartItem(mid, i) { const c = window['_blueCart_' + mid] || [];
+                c.splice(i, 1);
+                refreshBlueCart(mid); }
+
+            function addBlueNote(mid) { const inp = document.getElementById('blueNoteInput_' + mid); if (!inp.value.trim())
+                    return;
+                const notes = window['_blueNotes_' + mid] || [];
+                notes.push(inp.value.trim());
+                inp.value = '';
+                refreshBlueNotes(mid); }
+
+            function refreshBlueNotes(mid) { const notes = window['_blueNotes_' + mid] || [];
+                document.getElementById('blueNotesList_' + mid).innerHTML = notes.map((n, i) =>
+                    `<span class="chip">${escHtml(n)} <span class="chip-close" onclick="window._removeBlueNote(${mid},${i})">✕</span></span>`
+                    ).join(''); }
+
+            function removeBlueNote(mid, i) { const n = window['_blueNotes_' + mid] || [];
+                n.splice(i, 1);
+                refreshBlueNotes(mid); }
+
+            function calcBlueTotal(mid) { const sell = parseFloat(document.getElementById('blueSell_' + mid)?.value) || 0;
+                const comm = parseFloat(document.getElementById('blueComm_' + mid)?.value) || 0;
+                document.getElementById('blueTotal_' + mid).value = formatMoney(sell + comm); }
+
+            function submitBlueOrder(mid, existingId) {
+                const cart = window['_blueCart_' + mid] || []; if (cart.length === 0) return showToast('购物车不能为空',
+                'error');
+                const order = { id: existingId || generateId(), region: document.getElementById('blueRegion_' + mid).value
+                        .trim(), storeName: document.getElementById('blueStore_' + mid).value.trim(), orderDate: document
+                        .getElementById('blueDate_' + mid).value, orderNumber: document.getElementById('blueOrderNum_' +
+                        mid).value.trim(), items: JSON.parse(JSON.stringify(cart)), sellingPrice: parseFloat(document
+                        .getElementById('blueSell_' + mid).value) || 0, commission: parseFloat(document.getElementById(
+                        'blueComm_' + mid).value) || 0, recipientInfo: document.getElementById('blueRec_' + mid).value
+                        .trim(), trackingNumber: document.getElementById('blueTrack_' + mid).value.trim(), notes: window[
+                        '_blueNotes_' + mid] || [] };
+                let orders = getBlueOrders(mid); if (existingId) { const idx = orders.findIndex(o => o.id === existingId);
+                    if (idx >= 0) orders[idx] = order; } else orders.push(order);
+                saveBlueOrders(mid, orders);
+                closeModal('blueOrderModal');
+                delete window['_blueCart_' + mid];
+                delete window['_blueNotes_' + mid];
+                renderBlueFlagPanel(mid);
+                updateMemoryBadge();
+                showToast(existingId ? '已更新' : '已提交', 'success');
+            }
+
+            function editBlueOrder(mid, oid) { const o = getBlueOrders(mid).find(x => x.id === oid); if (o)
+            openBlueOrderForm(mid, o); }
+
+            function deleteBlueOrder(mid, oid) { if (!confirm('删除该蓝旗单？')) return;
+                saveBlueOrders(mid, getBlueOrders(mid).filter(o => o.id !== oid));
+                renderBlueFlagPanel(mid); }
+
+            function exportBlueOrders(mid) { const orders = getBlueOrders(mid); if (!orders.length) return showToast('无数据',
+                    'error');
+                const rows = [];
+                const products = getProducts();
+                const productMap = {};
+                products.forEach(p => productMap[p.productId + '||' + p.category] = p);
+                orders.forEach(o => { (o.items || []).forEach(item => { const prod = productMap[item.productId + '||' +
+                            item.category];
+                        rows.push({ '地区': o.region || '', '店铺': o.storeName || '', '下单日期': formatDateOnly(o
+                                .orderDate), '订单号': o.orderNumber || '', '商品名称': prod ? prod.productName :
+                                '', '商品ID': item.productId || '', '类目': item.category || '', 'SKU名称': item
+                                .skuName || '', '图片URL': item.imageUrl || '', '数量': item.quantity || 1, '售价': o
+                                .sellingPrice || 0, '佣金': o.commission || 0, '本佣合计': (o.sellingPrice || 0) + (o
+                                .commission || 0), '收件信息': o.recipientInfo || '', '快递单号': o.trackingNumber || '',
+                            '备注': JSON.stringify(o.notes || []) }); }); });
+                const ws = XLSX.utils.json_to_sheet(rows);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, '蓝旗单数据');
+                XLSX.writeFile(wb, '蓝旗单' + mid + '-' + getNowExcelSuffix() + '.xlsx');
+                showToast('导出成功', 'success'); }
+
+            function importBlueOrders(mid) { const inp = document.createElement('input');
+                inp.type = 'file';
+                inp.accept = '.xlsx';
+                inp.onchange = e => { const file = e.target.files[0]; if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = ev => { try { const wb = XLSX.read(ev.target.result, { type: 'array' });
+                            const data = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+                            const orderMap = new Map();
+                            data.forEach(row => { const onum = row['订单号'] || ''; if (!orderMap.has(onum)) {
+                                    let notes = []; try { notes = JSON.parse(row['备注'] || '[]'); } catch (
+                                    e) {}
+                                    orderMap.set(onum, { region: row['地区'] || '', storeName: row['店铺'] || '',
+                                        orderDate: row['下单日期'] || '', orderNumber: onum, sellingPrice:
+                                        parseFloat(row['售价']) || 0, commission: parseFloat(row['佣金']) || 0,
+                                        recipientInfo: row['收件信息'] || '', trackingNumber: row['快递单号'] ||
+                                        '', notes, items: [] }); } const order = orderMap.get(onum);
+                                order.items.push({ productId: row['商品ID'] || '', category: row['类目'] || '',
+                                    skuName: row['SKU名称'] || '', skuId: generateId(), imageUrl: row[
+                                        '图片URL'] || '', quantity: parseInt(row['数量']) || 1 }); });
+                            const orders = getBlueOrders(mid);
+                            orderMap.forEach(order => orders.push({ id: generateId(), ...order }));
+                            saveBlueOrders(mid, orders);
+                            renderBlueFlagPanel(mid);
+                            updateMemoryBadge();
+                            showToast('导入成功', 'success'); } catch (e) { showToast('导入失败', 'error'); } };
+                    reader.readAsArrayBuffer(file); };
+                inp.click(); }
+
+            // ==================== 蓝旗单报销记录（含删除、清空、多选） ====================
+            function showBlueReimbHistory(moduleId) {
+                const reimbursements = getReimbursements().filter(r => r.moduleId === moduleId && r.moduleType ===
+                    'blueflag').sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+                let html =
+                    `<div class="modal-overlay" id="blueReimbHistoryModal"><div class="modal"><div class="modal-header"><span>🧾 报销记录 - 蓝旗单${moduleId}</span><button class="modal-close" onclick="window._closeModal('blueReimbHistoryModal')">✕</button></div>`;
+                if (reimbursements.length === 0) {
+                    html += '<p>暂无报销记录</p>';
+                } else {
+                    html +=
+                        `<div style="display:flex;gap:8px;margin-bottom:8px;"><button class="btn btn-danger btn-sm" onclick="window._deleteSelectedBlueReimb(${moduleId})">🗑 删除所选</button><button class="btn btn-danger btn-sm" onclick="window._clearAllBlueReimb(${moduleId})">⚠️ 清空全部</button></div>`;
+                    html +=
+                        `<table><thead><tr><th><input type="checkbox" id="selectAllBlueReimb_${moduleId}" onchange="window._toggleAllBlueReimb(this)"></th><th>标题</th><th>日期</th><th>店铺</th><th>操作</th></tr></thead><tbody>`;
+                    reimbursements.forEach(r => {
+                        html +=
+                            `<tr><td><input type="checkbox" class="blue-reimb-check" value="${r.id}"></td><td>${escHtml(r.title)}</td><td>${formatDateOnly(r.createdAt)}</td><td>${escHtml(r.storeName)}</td><td><button class="btn btn-outline btn-xs" onclick="window._switchToReimb('${r.id}')">查看</button> <button class="btn btn-danger btn-xs" onclick="window._deleteSingleBlueReimb('${r.id}')">删除</button></td></tr>`;
+                    });
+                    html += `</tbody></table>`;
+                }
+                html += '</div></div>';
+                document.getElementById('modalContainer').innerHTML = html;
+            }
+
+            function deleteSingleBlueReimb(reimbId) {
+                if (!confirm('确认删除该报销记录？')) return;
+                let reimbursements = getReimbursements().filter(r => r.id !== reimbId);
+                saveReimbursements(reimbursements);
+                showToast('已删除', 'success');
+                const modal = document.getElementById('blueReimbHistoryModal');
+                if (modal) {
+                    const titleEl = modal.querySelector('.modal-header span');
+                    if (titleEl) {
+                        const match = titleEl.textContent.match(/蓝旗单(\d+)/);
+                        if (match) {
+                            showBlueReimbHistory(parseInt(match[1]));
+                            return;
+                        }
+                    }
+                }
+                closeModal('blueReimbHistoryModal');
+            }
+
+            function deleteSelectedBlueReimb(moduleId) {
+                const checks = document.querySelectorAll('.blue-reimb-check:checked'); if (checks.length === 0) return
+                showToast('请勾选要删除的记录', 'error'); if (!confirm(`确定删除选中的 ${checks.length} 条记录？`)) return;
+                const idsToDelete = Array.from(checks).map(cb => cb.value);
+                let reimbursements = getReimbursements().filter(r => !idsToDelete.includes(r.id));
+                saveReimbursements(reimbursements);
+                showToast('已删除', 'success');
+                showBlueReimbHistory(moduleId);
+            }
+
+            function clearAllBlueReimb(moduleId) {
+                const pw = prompt('输入密码以清空所有蓝旗单报销记录：'); if (pw !== '123456') { if (pw !== null) showToast('密码错误',
+                    'error'); return; } if (!confirm('确定清空该模块所有报销记录？此操作不可恢复！')) return;
+                let reimbursements = getReimbursements().filter(r => !(r.moduleId === moduleId && r.moduleType ===
+                    'blueflag'));
+                saveReimbursements(reimbursements);
+                showToast('已清空', 'success');
+                closeModal('blueReimbHistoryModal');
+            }
+
+            function toggleAllBlueReimb(checkbox) {
+                const checked = checkbox.checked;
+                document.querySelectorAll('.blue-reimb-check').forEach(cb => cb.checked = checked);
+            }
+
+            // ==================== 报销模块（生成标题日期格式已改为 YYYY-M-D） ====================
+            function createReimbursement(moduleId) {
+                const filtered = filteredOrdersCache[moduleId] || cleanAndSortOrders(moduleId);
+                if (filtered.length === 0) return showToast('没有可报销的订单', 'error');
+                const stores = [...new Set(filtered.map(o => o.storeName).filter(Boolean))];
+                const storeList = stores.join('、') || '未知店铺';
+                const now = new Date();
+                const dateStr = now.getFullYear() + '-' + (now.getMonth() + 1) + '-' + now.getDate();
+                const title = dateStr + '【' + storeList + '】补单明细报销凭证';
+                const items = [];
+                filtered.forEach(order => {
+                    (order.items || []).forEach(item => {
+                        items.push({
+                            region: '',
+                            orderDate: order.orderDate,
+                            storeName: order.storeName,
+                            productName: item.category,
+                            productSku: item.skuName,
+                            productId: item.productId || '',
+                            imageUrl: item.imageUrl || '',
+                            orderNumber: order.orderNumber,
+                            recipientInfo: order.recipientInfo,
+                            sellingPrice: order.sellingPrice,
+                            commission: 0,
+                            totalAmount: order.sellingPrice
+                        });
+                    });
+                });
+                const reimbursement = { id: generateId(), moduleId, moduleType: 'order', title, storeName: storeList,
+                    createdAt: now.toISOString(), items };
+                const reimbursements = getReimbursements();
+                reimbursements.push(reimbursement);
+                saveReimbursements(reimbursements);
+                openReimbTabs.add(reimbursement.id);
+                currentTab = 'reimb_' + reimbursement.id;
+                rebuildTabs();
+                renderReimbursementPanel(reimbursement);
+                updateMemoryBadge();
+                showToast('已生成报销凭证', 'success');
+            }
+
+            function createBlueReimbursement(moduleId) {
+                const filtered = blueFilteredCache[moduleId] || getBlueOrders(moduleId).filter(o => (o.items || []).length >
+                    0 || o.sellingPrice > 0 || o.storeName || o.orderNumber);
+                if (filtered.length === 0) return showToast('没有可报销的蓝旗单', 'error');
+                const stores = [...new Set(filtered.map(o => o.storeName).filter(Boolean))];
+                const storeList = stores.join('、') || '未知店铺';
+                const now = new Date();
+                const dateStr = now.getFullYear() + '-' + (now.getMonth() + 1) + '-' + now.getDate();
+                const title = dateStr + '【' + storeList + '】蓝旗单报销凭证';
+                const items = [];
+                filtered.forEach(order => {
+                    (order.items || []).forEach(item => {
+                        items.push({
+                            region: order.region || '',
+                            orderDate: order.orderDate,
+                            storeName: order.storeName,
+                            productName: item.category,
+                            productSku: item.skuName,
+                            productId: item.productId || '',
+                            imageUrl: item.imageUrl || '',
+                            orderNumber: order.orderNumber,
+                            sellingPrice: order.sellingPrice,
+                            commission: order.commission,
+                            totalAmount: (order.sellingPrice || 0) + (order.commission || 0)
+                        });
+                    });
+                });
+                const reimbursement = { id: generateId(), moduleId, moduleType: 'blueflag', title, storeName: storeList,
+                    createdAt: now.toISOString(), items };
+                const reimbursements = getReimbursements();
+                reimbursements.push(reimbursement);
+                saveReimbursements(reimbursements);
+                openReimbTabs.add(reimbursement.id);
+                currentTab = 'reimb_' + reimbursement.id;
+                rebuildTabs();
+                renderReimbursementPanel(reimbursement);
+                updateMemoryBadge();
+                showToast('已生成蓝旗单报销凭证', 'success');
+            }
+
+            function renderReimbursementPanel(reimb) {
+                const panel = document.getElementById('panel-reimb_' + reimb.id); if (!panel) return;
+                const isBlue = reimb.moduleType === 'blueflag';
+                const items = reimb.items;
+                const grouped = {};
+                items.forEach(it => {
+                    const store = it.storeName || '未知店铺';
+                    if (!grouped[store]) grouped[store] = [];
+                    grouped[store].push(it);
+                });
+                const dateStr = formatDateShort(reimb.createdAt);
+                const storeNames = Object.keys(grouped);
+                const allStores = storeNames.join('、');
+                let title = dateStr + '【' + allStores + '】';
+                title += isBlue ? '蓝旗单报销凭证' : '补单明细报销凭证';
+                let html = `<div class="card"><h3>${escHtml(title)}</h3>`;
+                html += `<div class="table-container"><table><thead>`;
+                if (isBlue) {
+                    html +=
+                        `<tr><th>地区</th><th>订单日期</th><th>店铺</th><th>商品名称</th><th>SKU</th><th>商品ID</th><th>图片</th><th>订单号</th><th>售价</th><th>佣金</th><th>本佣合计</th></tr>`;
+                } else {
+                    html +=
+                        `<tr><th>地区</th><th>订单日期</th><th>店铺</th><th>商品名称</th><th>SKU</th><th>商品ID</th><th>图片</th><th>订单号</th><th>收件信息</th><th>售价</th><th>佣金</th><th>本佣合计</th></tr>`;
+                }
+                html += `</thead><tbody>`;
+                items.forEach(it => {
+                    const total = (parseFloat(it.sellingPrice) || 0) + (parseFloat(it.commission) || 0);
+                    if (isBlue) {
+                        html +=
+                            `<tr><td>${escHtml(it.region||'')}</td><td>${formatDateShort(it.orderDate)}</td><td>${escHtml(it.storeName)}</td><td>${escHtml(it.productName)}</td><td>${escHtml(it.productSku)}</td><td>${escHtml(it.productId||'-')}</td><td>${renderThumbImg(it.imageUrl)}</td><td>${escHtml(it.orderNumber)}</td><td>${formatMoney(it.sellingPrice)}</td><td>${formatMoney(it.commission)}</td><td><strong>${formatMoney(total)}</strong></td></tr>`;
+                    } else {
+                        html +=
+                            `<tr><td>${escHtml(it.region||'')}</td><td>${formatDateShort(it.orderDate)}</td><td>${escHtml(it.storeName)}</td><td>${escHtml(it.productName)}</td><td>${escHtml(it.productSku)}</td><td>${escHtml(it.productId||'-')}</td><td>${renderThumbImg(it.imageUrl)}</td><td>${escHtml(it.orderNumber)}</td><td>${escHtml(it.recipientInfo)}</td><td>${formatMoney(it.sellingPrice)}</td><td>${formatMoney(it.commission)}</td><td><strong>${formatMoney(total)}</strong></td></tr>`;
+                    }
+                });
+                html += `</tbody></table></div>`;
+                let grandSell = 0,
+                    grandComm = 0,
+                    grandTotal = 0;
+                storeNames.forEach(store => {
+                    const storeItems = grouped[store];
+                    const sell = storeItems.reduce((s, i) => s + (parseFloat(i.sellingPrice) || 0), 0);
+                    const comm = storeItems.reduce((s, i) => s + (parseFloat(i.commission) || 0), 0);
+                    const total = sell + comm;
+                    grandSell += sell;
+                    grandComm += comm;
+                    grandTotal += total;
+                    html +=
+                        `<div class="reimb-store-group"><strong>${dateStr}【${escHtml(store)}】</strong> 本金合计：${formatMoney(sell)} 佣金合计：${formatMoney(comm)} 本佣合计：${formatMoney(total)}</div>`;
+                });
+                html +=
+                    `<div class="reimb-store-group" style="font-weight:700;">总计：本金合计 ${formatMoney(grandSell)} 佣金合计 ${formatMoney(grandComm)} 总本佣合计 ${formatMoney(grandTotal)}</div>`;
+                html +=
+                    `<div class="reimb-footer">本次共需（返款/报销）：${dateStr}【${allStores}】本佣合计：${formatMoney(grandTotal)}元整</div>`;
+                html += `</div>`;
+                panel.innerHTML = html;
+            }
+
+            function showReimbHistory(moduleId) {
+                const reimbursements = getReimbursements().filter(r => r.moduleId === moduleId && r.moduleType === 'order')
+                    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+                let html =
+                    `<div class="modal-overlay" id="reimbHistoryModal"><div class="modal"><div class="modal-header"><span>🧾 报销记录 - 订单管理${moduleId}</span><button class="modal-close" onclick="window._closeModal('reimbHistoryModal')">✕</button></div>`;
+                if (reimbursements.length === 0) html += '<p>暂无报销记录</p>';
+                else { html +=
+                        '<table><thead><tr><th>标题</th><th>日期</th><th>店铺</th><th>操作</th></tr></thead><tbody>';
+                    reimbursements.forEach(r => { html +=
+                            `<tr><td>${escHtml(r.title)}</td><td>${formatDateOnly(r.createdAt)}</td><td>${escHtml(r.storeName)}</td><td><button class="btn btn-outline btn-xs" onclick="window._switchToReimb('${r.id}')">查看</button></td></tr>`; });
+                    html += '</tbody></table>'; }
+                html += '</div></div>';
+                document.getElementById('modalContainer').innerHTML = html;
+            }
+
+            function switchToReimb(reimbId) { openReimbTabs.add(reimbId);
+                currentTab = 'reimb_' + reimbId;
+                rebuildTabs();
+                const r = getReimbursements().find(x => x.id === reimbId); if (r) renderReimbursementPanel(r);
+                updateTabsActiveState();
+                closeModal('reimbHistoryModal'); }
+
+            // ==================== 备份 ====================
+            function renderBackupPanel() { document.getElementById('panel-backup').innerHTML =
+                    `<div class="card"><div class="card-header"><span class="card-title">💾 数据备份与恢复</span></div><div style="display:flex;gap:12px;"><button class="btn btn-primary" onclick="window._exportAll()">📥 导出所有数据</button><button class="btn btn-success" onclick="window._importAll()">📤 导入所有数据</button><button class="btn btn-danger" onclick="window._resetSystem()">⚠️ 重置系统</button></div></div><div class="footer-copy"><strong>©2026 | 作者：kevinludashi 版权所有 盗版必究 | 版本号：V3.260519.01</strong><br>内存占用：<span id="backupMem">${getTotalMemoryUsage()}</span></div>`; }
+
+            function exportAll() { if (typeof XLSX === 'undefined') return showToast('XLSX库加载失败', 'error');
+                const all = { products: getProducts(), modules: getOrderModules(), settings: getSettings(),
+                    reimbursements: getReimbursements(), blueModules: getBlueModules() };
+                const wb = XLSX.utils.book_new();
+                const prodRows = [];
+                all.products.forEach(p => { (p.skus || []).forEach(sku => { prodRows.push({ '商品名称': p.productName,
+                            '商品ID': p.productId, '商品链接': p.productLink, '商品主图': p.productImage || '', '类目': p
+                            .category, 'SKU名称': sku.skuName, '图片URL': sku.imageUrl, '成本': sku.cost,
+                            '运费': sku.shipping, '其他费用': sku.otherCost, '总成本': sku.totalCost }); }); });
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(prodRows.length ? prodRows : [{ 提示: '无数据' }]),
+                    '商品数据');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ settings: JSON.stringify(all.settings),
+                    modules: JSON.stringify(all.modules), reimbursements: JSON.stringify(all.reimbursements),
+                    blueModules: JSON.stringify(all.blueModules), categories: JSON.stringify(getCategories()) }]),
+                    '系统数据');
+                XLSX.writeFile(wb, '订单管理全数据备份-' + getNowExcelSuffix() + '.xlsx');
+                showToast('导出成功', 'success'); }
+
+            function importAll() { if (typeof XLSX === 'undefined') return showToast('XLSX库加载失败', 'error');
+                const inp = document.createElement('input');
+                inp.type = 'file';
+                inp.accept = '.xlsx';
+                inp.onchange = e => { const file = e.target.files[0]; if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = ev => { try { const wb = XLSX.read(ev.target.result, { type: 'array' });
+                            const sys = XLSX.utils.sheet_to_json(wb.Sheets['系统数据'])[0];
+                            saveSettings(JSON.parse(sys.settings));
+                            saveOrderModules(JSON.parse(sys.modules));
+                            saveReimbursements(JSON.parse(sys.reimbursements)); if (sys.blueModules)
+                            saveBlueModules(JSON.parse(sys.blueModules)); if (sys.categories) saveCategories(JSON
+                                .parse(sys.categories));
+                            const prodSheet = wb.Sheets['商品数据']; if (prodSheet) { const prodData = XLSX.utils
+                                    .sheet_to_json(prodSheet);
+                                const productMap = {};
+                                prodData.forEach(row => { const key = ((row['商品ID'] || '') + '||' + (row[
+                                        '类目'] || ''));
+                                    const sku = { skuId: generateId(), skuName: row['SKU名称'] || '默认',
+                                        imageUrl: row['图片URL'] || '', cost: parseFloat(row['成本']) || 0,
+                                        shipping: parseFloat(row['运费']) || 0, otherCost: parseFloat(row[
+                                            '其他费用']) || 0, totalCost: (parseFloat(row['成本']) || 0) + (
+                                            parseFloat(row['运费']) || 0) + (parseFloat(row['其他费用']) || 0) }; if (
+                                        productMap[key]) { productMap[key].skus.push(sku); } else {
+                                        productMap[key] = { id: generateId(), productId: row['商品ID'] || '',
+                                            productName: row['商品名称'] || '', productLink: row['商品链接'] ||
+                                            '', productImage: row['商品主图'] || '', category: row['类目'] || '',
+                                            skus: [sku] }; } });
+                                saveProducts(Object.values(productMap)); }
+                            rebuildTabs();
+                            renderAll();
+                            updateMemoryBadge();
+                            showToast('导入成功', 'success'); } catch (e) { showToast('导入失败', 'error'); } };
+                    reader.readAsArrayBuffer(file); };
+                inp.click(); }
+
+            function resetSystem() { if (prompt('密码') !== '123456') return showToast('密码错误', 'error'); if (!confirm(
+                    '清空所有数据？')) return;
+                Object.keys(localStorage).filter(k => k.startsWith(STORAGE_PREFIX)).forEach(k => localStorage.removeItem(
+                    k));
+                saveOrderModules([1]);
+                saveProducts([]);
+                saveSettings(getSettings());
+                saveOrders(1, []);
+                saveReimbursements([]);
+                saveCategories([]);
+                saveBlueModules([]);
+                currentTab = 'products';
+                rebuildTabs();
+                renderAll();
+                updateMemoryBadge();
+                showToast('系统已重置', 'success'); }
+
+            // 全局挂载
+            window._showImagePreview = showImagePreview;
+            window._openProductForm = openProductForm;
+            window._copyProduct = copyProduct;
+            window._deleteProduct = deleteProduct;
+            window._importProducts = importProducts;
+            window._exportProducts = exportProducts;
+            window._closeModal = closeModal;
+            window._submitProduct = submitProduct;
+            window._addSkuRow = addSkuRow;
+            window._removeSkuRow = removeSkuRow;
+            window._updateSkuField = updateSkuField;
+            window._recalcSkuTotal = recalcSkuTotal;
+            window._addCategory = addCategory;
+            window._deleteCategory = deleteCategory;
+            window._applyFilters = applyFilters;
+            window._clearFilters = clearFilters;
+            window._toggleSummary = toggleSummary;
+            window._toggleDropdown = toggleDropdown;
+            window._toggleColVis = toggleColVis;
+            window._applyColVis = applyColVis;
+            window._clearOrdersPwd = clearOrdersPwd;
+            window._deleteOrder = deleteOrder;
+            window._editOrder = editOrder;
+            window._openOrderForm = openOrderForm;
+            window._exportOrders = exportOrders;
+            window._importOrders = importOrders;
+            window._createReimbursement = createReimbursement;
+            window._toggleAdvFilter = toggleAdvFilter;
+            window._toggleRowActions = toggleRowActions;
+            window._showReimbHistory = showReimbHistory;
+            window._switchToReimb = switchToReimb;
+            window._onCartCat = onCartCat;
+            window._onCartProd = onCartProd;
+            window._onCartSku = onCartSku;
+            window._addToCart = addToCart;
+            window._removeCartItem = removeCartItem;
+            window._addNote = addNote;
+            window._removeNote = removeNote;
+            window._calcOrder = calcOrder;
+            window._submitOrder = submitOrder;
+            window._openBlueOrderForm = openBlueOrderForm;
+            window._submitBlueOrder = submitBlueOrder;
+            window._editBlueOrder = editBlueOrder;
+            window._deleteBlueOrder = deleteBlueOrder;
+            window._exportBlueOrders = exportBlueOrders;
+            window._importBlueOrders = importBlueOrders;
+            window._applyBlueFilters = applyBlueFilters;
+            window._clearBlueFilters = clearBlueFilters;
+            window._toggleBlueAdvFilter = toggleBlueAdvFilter;
+            window._toggleBlueColVis = toggleBlueColVis;
+            window._applyBlueColVis = applyBlueColVis;
+            window._clearBlueOrdersPwd = clearBlueOrdersPwd;
+            window._onBlueCat = onBlueCat;
+            window._onBlueProd = onBlueProd;
+            window._onBlueSku = onBlueSku;
+            window._addToBlueCart = addToBlueCart;
+            window._removeBlueCartItem = removeBlueCartItem;
+            window._addBlueNote = addBlueNote;
+            window._removeBlueNote = removeBlueNote;
+            window._calcBlueTotal = calcBlueTotal;
+            window._createBlueReimbursement = createBlueReimbursement;
+            window._exportAll = exportAll;
+            window._importAll = importAll;
+            window._resetSystem = resetSystem;
+            window._showBlueReimbHistory = showBlueReimbHistory;
+            window._deleteSingleBlueReimb = deleteSingleBlueReimb;
+            window._deleteSelectedBlueReimb = deleteSelectedBlueReimb;
+            window._clearAllBlueReimb = clearAllBlueReimb;
+            window._toggleAllBlueReimb = toggleAllBlueReimb;
+
+            function renderAll() { renderProductsPanel();
+                getOrderModules().forEach(m => renderOrderPanel(m));
+                getBlueModules().forEach(m => renderBlueFlagPanel(m));
+                getReimbursements().forEach(r => { if (openReimbTabs.has(r.id)) renderReimbursementPanel(r); });
+                renderBackupPanel();
+                updateTabsActiveState(); }
+            document.addEventListener('click', e => { if (!e.target.closest('.dropdown-wrap') && !e.target.closest(
+                    '.advanced-filter-panel')) { document.querySelectorAll('.dropdown-menu.show').forEach(m => m
+                        .classList.remove('show')); } });
+
+            migrateOldData();
+            if (!localStorage.getItem(KEY_ORDER_MODULES)) saveOrderModules([1]);
+            if (!localStorage.getItem(KEY_PRODUCTS)) saveProducts([]);
+            if (!localStorage.getItem(KEY_ORDERS_PREFIX + '1')) saveOrders(1, []);
+            if (!localStorage.getItem(KEY_SETTINGS)) saveSettings(getSettings());
+            if (!localStorage.getItem(KEY_REIMBURSEMENTS)) saveReimbursements([]);
+            if (!localStorage.getItem(KEY_CATEGORIES)) saveCategories([]);
+            if (!localStorage.getItem(KEY_BLUE_MODULES)) saveBlueModules([]);
+            rebuildTabs();
+            renderAll();
+            updateMemoryBadge();
+            setInterval(updateMemoryBadge, 5000);
+        })();
+    </script>
+</body>
+</html>
